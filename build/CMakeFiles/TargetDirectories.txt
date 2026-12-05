@@ -1,0 +1,3 @@
+/home/chuanyuuu/projects/CampusWall/build/CMakeFiles/campuswall.dir
+/home/chuanyuuu/projects/CampusWall/build/CMakeFiles/edit_cache.dir
+/home/chuanyuuu/projects/CampusWall/build/CMakeFiles/rebuild_cache.dir
