@@ -126,7 +126,8 @@ int SqliteAttachmentRepository::bindToThread(
         "AND user_id=? AND thread_id IS NULL AND reply_id IS NULL "
         "AND status=1 AND is_deleted=0");
     int i = 1;
-    s.bindInt64(i++, threadId).bindInt64(i++, now);
+    s.bindInt64(i++, threadId);
+    s.bindInt64(i++, now);
     for (auto id : ids) s.bindInt64(i++, id);
     s.bindInt64(i, userId);
     s.stepDone();
@@ -176,4 +177,14 @@ bool SqliteAttachmentRepository::hardDelete(int64_t id, ITransaction*) {
     s.bindInt64(1, id);
     s.stepDone();
     return sqlite3_changes(db_) == 1;
+}
+
+int SqliteAttachmentRepository::softDeleteByForum(int64_t forumId, int64_t now, ITransaction*) {
+    SqliteStmt s(db_,
+        "UPDATE attachments SET is_deleted = 1, updated_at = ? "
+        "WHERE thread_id IN (SELECT id FROM threads WHERE forum_id = ?) "
+        "  AND is_deleted = 0");
+    s.bindInt64(1, now).bindInt64(2, forumId);
+    s.stepDone();
+    return sqlite3_changes(db_);
 }

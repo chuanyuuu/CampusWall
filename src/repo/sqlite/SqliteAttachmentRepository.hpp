@@ -25,6 +25,7 @@ public:
     std::optional<std::string> findCoverKey(int64_t threadId) override;
     std::vector<Attachment> findOrphans(int64_t beforeTs, int limit) override;
     bool hardDelete(int64_t id, ITransaction* tx) override;
+    int softDeleteByForum(int64_t forumId, int64_t now, ITransaction* tx = nullptr) override;
 
 private:
     std::vector<AttachmentBrief> findBrief(int64_t userId,

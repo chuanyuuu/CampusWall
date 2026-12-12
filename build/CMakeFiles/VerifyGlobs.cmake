@@ -8,6 +8,8 @@ set(OLD_GLOB
   "/home/chuanyuuu/projects/CampusWall/src/auth/PasswordHash.cpp"
   "/home/chuanyuuu/projects/CampusWall/src/common/Config.cpp"
   "/home/chuanyuuu/projects/CampusWall/src/common/Logger.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/controllers/AuthController.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/controllers/ForumController.cpp"
   "/home/chuanyuuu/projects/CampusWall/src/db/DatabaseFactory.cpp"
   "/home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteDatabase.cpp"
   "/home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteTransaction.cpp"

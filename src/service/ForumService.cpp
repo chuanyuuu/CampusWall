@@ -45,32 +45,45 @@ int64_t ForumService::createForum(int64_t userId, const std::string& name,
 }
 
 int64_t ForumService::deleteForum(int64_t userId, const std::string& name) {
+    // 1. 权限校验
     auto user = db_.users().findById(userId);
-    if (!user) {
-        throw std::invalid_argument("用户不存在");
-    }
-    if (user->role < 2) {
-        throw std::runtime_error("没有权限删除板块");
-    }
+    if (!user) throw std::invalid_argument("用户不存在");
+    if (user->role < 2) throw std::runtime_error("没有权限删除板块");
 
+    // 2. 查板块是否存在
     auto forumOpt = db_.forums().findByName(name);
-    if (!forumOpt.has_value()) {
-        throw std::invalid_argument("板块不存在");
-    }
+    if (!forumOpt.has_value()) throw std::invalid_argument("板块不存在");
+    int64_t forumId = forumOpt->id;
 
+    // 3. 🚨 所有删除操作包在一个事务里
     auto tx = db_.beginTransaction();
-    LOG_INFO << "User " << userId << " is deleting forum: " << name;
+    LOG_INFO << "User " << userId << " is deleting forum: " << name 
+             << " (ID=" << forumId << ")";
+
     try {
-        bool success = db_.forums().softDelete(forumOpt->id, tx.get());
-        if (!success) {
-            throw std::runtime_error("删除板块失败");
-        }
+        int64_t nowTs = timeutil::now();
+
+        int threadCount = db_.threads().softDeleteByForum(forumId, nowTs, tx.get());
+        
+        int replyCount = db_.replies().softDeleteByForum(forumId, tx.get());
+        
+        int attachmentCount = db_.attachments().softDeleteByForum(forumId, nowTs, tx.get());
+
+        bool success = db_.forums().softDelete(forumId, tx.get());
+        if (!success) throw std::runtime_error("删除板块失败");
+
         tx->commit();
-        LOG_INFO << "Forum deleted with ID: " << forumOpt->id;
-        return forumOpt->id;
-    } catch (...) {
-        LOG_ERROR << "Failed to delete forum: " << name << " by user " << userId << ". Rolling back transaction.";
+
+        LOG_INFO << "删除板块: " << name 
+                 << " threads =" << threadCount 
+                 << " replies =" << replyCount 
+                 << " attachments =" << attachmentCount;
+        return forumId;
+
+    } catch (const std::exception& e) {
         tx->rollback();
-        throw; 
+        LOG_ERROR << "无法删除板块: " << name 
+                  << " userId = " << userId << " error = : " << e.what();
+        throw;
     }
 }

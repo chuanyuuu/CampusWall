@@ -40,6 +40,8 @@ struct ThreadListItem {
     int64_t     likeCount;
     std::string coverKey;      // 封面 MinIO key，可能为空
     int64_t     createdAt;
+    bool isLiked;
+    bool isFavorited;
 };
 
 

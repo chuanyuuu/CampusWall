@@ -49,6 +49,9 @@ class IThreadRepository {
                                                             Cursor c, int limit) = 0;
         virtual std::vector<ThreadListItem> listFavoritedByUser(int64_t userId,
                                                                 Cursor c, int limit) = 0;
-
+        virtual std::vector<ThreadListItem> search(const std::string& keyword, int64_t viewerId, 
+                                                   std::optional<Cursor> cursor, int limit) = 0;
+        virtual int softDeleteByForum(int64_t forumId, int64_t now, 
+                                  ITransaction* tx = nullptr) = 0;
         virtual int64_t countByForum(int64_t forumId) = 0;
 };

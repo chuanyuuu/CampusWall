@@ -15,7 +15,7 @@ public:
     std::vector<ReplyListItem> listByThread(int64_t threadId, Cursor c, int limit) override;
     bool softDelete(int64_t id, ITransaction* tx) override;
     int64_t countByThread(int64_t threadId) override;
-
+    int softDeleteByForum(int64_t forumId, ITransaction* tx = nullptr) override;
 private:
     sqlite3* db_;
 };

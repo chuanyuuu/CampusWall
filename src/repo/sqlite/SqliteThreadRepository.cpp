@@ -98,6 +98,65 @@ std::vector<ThreadListItem> SqliteThreadRepository::list(
     return out;
 }
 
+std::vector<ThreadListItem> SqliteThreadRepository::search(
+    const std::string& keyword, 
+    int64_t viewerId, 
+    std::optional<Cursor> cursor, 
+    int limit) 
+{
+    std::string sql = 
+        "SELECT t.id, t.user_id, t.title, t.is_anonymous, t.reply_count, t.like_count, t.created_at, "
+        "COALESCE((SELECT a.storage_key FROM attachments a "
+        "          WHERE a.thread_id = t.id AND a.status = 2 AND a.is_deleted = 0 "
+        "          AND a.mime_type LIKE 'image/%' ORDER BY a.id LIMIT 1), '') AS cover_key, "
+        "EXISTS(SELECT 1 FROM likes l WHERE l.user_id = ? AND l.target_type = 1 AND l.target_id = t.id) AS is_liked, "
+        "EXISTS(SELECT 1 FROM favorites f WHERE f.user_id = ? AND f.thread_id = t.id) AS is_favorited "
+        "FROM threads t "
+        "WHERE t.is_deleted = 0 AND (t.title LIKE ? OR t.content LIKE ?) ";
+
+    if (cursor.has_value()) {
+        sql += "AND (t.created_at, t.id) < (?, ?) ";
+    }
+    
+    sql += "ORDER BY t.created_at DESC, t.id DESC LIMIT ?";
+
+    SqliteStmt s(db_, sql);
+    int i = 1;
+    
+    s.bindInt64(i++, viewerId);
+    s.bindInt64(i++, viewerId);
+    
+    std::string likeKeyword = "%" + keyword + "%";
+    s.bindText(i++, likeKeyword); 
+    s.bindText(i++, likeKeyword);
+    
+    if (cursor.has_value()) {
+        s.bindInt64(i++, cursor->createdAt);
+        s.bindInt64(i++, cursor->id);
+    }
+    
+    s.bindInt(i++, limit);
+
+    std::vector<ThreadListItem> out;
+    while (s.stepRow()) {
+        ThreadListItem item;
+        item.id          = s.colInt64(0);
+        item.userId      = s.colInt64(1);
+        item.title       = s.colText(2);
+        item.isAnonymous = s.colInt(3);
+        item.replyCount  = s.colInt64(4);
+        item.likeCount   = s.colInt64(5);
+        item.createdAt   = s.colInt64(6);
+        item.coverKey    = s.colText(7);
+        item.isLiked     = s.colInt(8) != 0;
+        item.isFavorited = s.colInt(9) != 0;
+        
+        out.push_back(std::move(item));
+    }
+    
+    return out;
+}
+
 std::vector<ThreadListItem> SqliteThreadRepository::listByUser(
     int64_t userId, Cursor c, int limit) {
     std::string sql = std::string(kListSelect) +
@@ -185,4 +244,13 @@ int64_t SqliteThreadRepository::countByForum(int64_t forumId) {
     s.bindInt64(1, forumId);
     s.stepRow();
     return s.colInt64(0);
+}
+
+int SqliteThreadRepository::softDeleteByForum(int64_t forumId, int64_t now, ITransaction* ) {
+    SqliteStmt s(db_,
+        "UPDATE threads SET is_deleted = 1, updated_at = ? "
+        "WHERE forum_id = ? AND is_deleted = 0");
+    s.bindInt64(1, now).bindInt64(2, forumId);
+    s.stepDone();
+    return sqlite3_changes(db_);
 }

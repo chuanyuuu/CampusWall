@@ -20,19 +20,26 @@ constexpr const char* kSelect =
     "SELECT id,user_id,token_hash,device_info,expires_at,revoked,created_at "
     "FROM refresh_tokens ";
 
-} // namespace
+} 
 
 int64_t SqliteRefreshTokenRepository::create(const RefreshToken& rt, ITransaction*) {
     SqliteStmt s(db_,
         "INSERT INTO refresh_tokens(user_id,token_hash,device_info,"
-        "expires_at,revoked,created_at) VALUES(?,?,?,?,0,?)");
+        "expires_at,revoked,created_at) VALUES(?,?,?,?,0,?) "
+        "ON CONFLICT(user_id) DO UPDATE SET "
+        "  token_hash  = excluded.token_hash,"
+        "  device_info = excluded.device_info,"
+        "  expires_at  = excluded.expires_at,"
+        "  revoked     = 0,"
+        "  created_at  = excluded.created_at "
+        "RETURNING id");
     s.bindInt64(1, rt.userId)
      .bindText(2, rt.tokenHash)
      .bindText(3, rt.deviceInfo)
      .bindInt64(4, rt.expiresAt)
      .bindInt64(5, rt.createdAt);
-    s.stepDone();
-    return sqlite3_last_insert_rowid(db_);
+    s.stepDone();              
+    return s.colInt64(0); 
 }
 
 bool SqliteRefreshTokenRepository::revoke(const std::string& tokenHash, ITransaction*) {

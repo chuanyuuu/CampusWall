@@ -27,4 +27,6 @@ class IReplyRepository {
         virtual bool softDelete(int64_t id, ITransaction* tx = nullptr) = 0;
 
         virtual int64_t countByThread(int64_t threadId) = 0;
+
+        virtual int softDeleteByForum(int64_t forumId, ITransaction* tx = nullptr) = 0;
 };

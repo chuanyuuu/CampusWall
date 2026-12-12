@@ -1,15 +1,15 @@
-#include <memory>
-#include <iostream>
-#include "db/sqlite/SqliteDatabase.hpp"
-#include "db/sqlite/SqliteMigrator.hpp"
-#include <drogon/drogon.h>
+#include "controllers/AuthController.hpp"
+#include <drogon/HttpAppFramework.h>
 #include "common/Config.hpp"
 #include "auth/JwtUtil.hpp"
+#include "controllers/ForumController.hpp"
 #include "db/DatabaseFactory.hpp"
 #include "filters/AuthFilter.hpp"
-
+#include <memory>
+#include <drogon/drogon.h>
 
 int main() {
+
     drogon::app().loadConfigFile("config/config.json");
     AppConfig appConfig = loadConfig();
 
@@ -17,8 +17,10 @@ int main() {
 
     [[maybe_unused]] auto db = createDatabase(appConfig.db);
 
-    drogon::app().registerFilter(std::make_shared<AuthFilter>());
+    drogon::app().registerFilter(  std::make_shared<AuthFilter>());
+    drogon::app().registerController(std::make_shared<AuthController>(*db));
 
+    drogon::app().registerController(std::make_shared<ForumController>(*db));
     drogon::app().run();
 
 

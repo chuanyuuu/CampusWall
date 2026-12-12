@@ -52,4 +52,6 @@ class IAttachmentRepository {
         // ---- 清理 ----
         virtual std::vector<Attachment> findOrphans(int64_t beforeTs, int limit) = 0;
         virtual bool hardDelete(int64_t id, ITransaction* tx = nullptr) = 0;
+        virtual int softDeleteByForum(int64_t forumId, int64_t now, 
+                                  ITransaction* tx = nullptr) = 0;
 };
