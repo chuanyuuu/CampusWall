@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "models/Cursor.hpp"
 #include "models/Reply.hpp"
 #include "db/ITransaction.hpp"
 

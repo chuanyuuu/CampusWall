@@ -130,6 +130,102 @@ campuswall/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/build
 .PHONY : campuswall/fast
 
+src/common/Logger.o: src/common/Logger.cpp.o
+.PHONY : src/common/Logger.o
+
+# target to build an object file
+src/common/Logger.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/common/Logger.cpp.o
+.PHONY : src/common/Logger.cpp.o
+
+src/common/Logger.i: src/common/Logger.cpp.i
+.PHONY : src/common/Logger.i
+
+# target to preprocess a source file
+src/common/Logger.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/common/Logger.cpp.i
+.PHONY : src/common/Logger.cpp.i
+
+src/common/Logger.s: src/common/Logger.cpp.s
+.PHONY : src/common/Logger.s
+
+# target to generate assembly for a file
+src/common/Logger.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/common/Logger.cpp.s
+.PHONY : src/common/Logger.cpp.s
+
+src/db/DatabaseFactory.o: src/db/DatabaseFactory.cpp.o
+.PHONY : src/db/DatabaseFactory.o
+
+# target to build an object file
+src/db/DatabaseFactory.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o
+.PHONY : src/db/DatabaseFactory.cpp.o
+
+src/db/DatabaseFactory.i: src/db/DatabaseFactory.cpp.i
+.PHONY : src/db/DatabaseFactory.i
+
+# target to preprocess a source file
+src/db/DatabaseFactory.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.i
+.PHONY : src/db/DatabaseFactory.cpp.i
+
+src/db/DatabaseFactory.s: src/db/DatabaseFactory.cpp.s
+.PHONY : src/db/DatabaseFactory.s
+
+# target to generate assembly for a file
+src/db/DatabaseFactory.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.s
+.PHONY : src/db/DatabaseFactory.cpp.s
+
+src/db/sqlite/SqliteDatabase.o: src/db/sqlite/SqliteDatabase.cpp.o
+.PHONY : src/db/sqlite/SqliteDatabase.o
+
+# target to build an object file
+src/db/sqlite/SqliteDatabase.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o
+.PHONY : src/db/sqlite/SqliteDatabase.cpp.o
+
+src/db/sqlite/SqliteDatabase.i: src/db/sqlite/SqliteDatabase.cpp.i
+.PHONY : src/db/sqlite/SqliteDatabase.i
+
+# target to preprocess a source file
+src/db/sqlite/SqliteDatabase.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.i
+.PHONY : src/db/sqlite/SqliteDatabase.cpp.i
+
+src/db/sqlite/SqliteDatabase.s: src/db/sqlite/SqliteDatabase.cpp.s
+.PHONY : src/db/sqlite/SqliteDatabase.s
+
+# target to generate assembly for a file
+src/db/sqlite/SqliteDatabase.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.s
+.PHONY : src/db/sqlite/SqliteDatabase.cpp.s
+
+src/db/sqlite/SqliteTransaction.o: src/db/sqlite/SqliteTransaction.cpp.o
+.PHONY : src/db/sqlite/SqliteTransaction.o
+
+# target to build an object file
+src/db/sqlite/SqliteTransaction.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o
+.PHONY : src/db/sqlite/SqliteTransaction.cpp.o
+
+src/db/sqlite/SqliteTransaction.i: src/db/sqlite/SqliteTransaction.cpp.i
+.PHONY : src/db/sqlite/SqliteTransaction.i
+
+# target to preprocess a source file
+src/db/sqlite/SqliteTransaction.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.i
+.PHONY : src/db/sqlite/SqliteTransaction.cpp.i
+
+src/db/sqlite/SqliteTransaction.s: src/db/sqlite/SqliteTransaction.cpp.s
+.PHONY : src/db/sqlite/SqliteTransaction.s
+
+# target to generate assembly for a file
+src/db/sqlite/SqliteTransaction.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.s
+.PHONY : src/db/sqlite/SqliteTransaction.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -154,6 +250,246 @@ src/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/main.cpp.s
 .PHONY : src/main.cpp.s
 
+src/repo/sqlite/SqliteAttachmentRepository.o: src/repo/sqlite/SqliteAttachmentRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteAttachmentRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteAttachmentRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteAttachmentRepository.cpp.o
+
+src/repo/sqlite/SqliteAttachmentRepository.i: src/repo/sqlite/SqliteAttachmentRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteAttachmentRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteAttachmentRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteAttachmentRepository.cpp.i
+
+src/repo/sqlite/SqliteAttachmentRepository.s: src/repo/sqlite/SqliteAttachmentRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteAttachmentRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteAttachmentRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteAttachmentRepository.cpp.s
+
+src/repo/sqlite/SqliteFavoriteRepository.o: src/repo/sqlite/SqliteFavoriteRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteFavoriteRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteFavoriteRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteFavoriteRepository.cpp.o
+
+src/repo/sqlite/SqliteFavoriteRepository.i: src/repo/sqlite/SqliteFavoriteRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteFavoriteRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteFavoriteRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteFavoriteRepository.cpp.i
+
+src/repo/sqlite/SqliteFavoriteRepository.s: src/repo/sqlite/SqliteFavoriteRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteFavoriteRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteFavoriteRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteFavoriteRepository.cpp.s
+
+src/repo/sqlite/SqliteForumRepository.o: src/repo/sqlite/SqliteForumRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteForumRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteForumRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteForumRepository.cpp.o
+
+src/repo/sqlite/SqliteForumRepository.i: src/repo/sqlite/SqliteForumRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteForumRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteForumRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteForumRepository.cpp.i
+
+src/repo/sqlite/SqliteForumRepository.s: src/repo/sqlite/SqliteForumRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteForumRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteForumRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteForumRepository.cpp.s
+
+src/repo/sqlite/SqliteLikeRepository.o: src/repo/sqlite/SqliteLikeRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteLikeRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteLikeRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteLikeRepository.cpp.o
+
+src/repo/sqlite/SqliteLikeRepository.i: src/repo/sqlite/SqliteLikeRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteLikeRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteLikeRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteLikeRepository.cpp.i
+
+src/repo/sqlite/SqliteLikeRepository.s: src/repo/sqlite/SqliteLikeRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteLikeRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteLikeRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteLikeRepository.cpp.s
+
+src/repo/sqlite/SqliteRefreshTokenRepository.o: src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteRefreshTokenRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o
+
+src/repo/sqlite/SqliteRefreshTokenRepository.i: src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteRefreshTokenRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i
+
+src/repo/sqlite/SqliteRefreshTokenRepository.s: src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteRefreshTokenRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s
+
+src/repo/sqlite/SqliteReplyRepository.o: src/repo/sqlite/SqliteReplyRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteReplyRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteReplyRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteReplyRepository.cpp.o
+
+src/repo/sqlite/SqliteReplyRepository.i: src/repo/sqlite/SqliteReplyRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteReplyRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteReplyRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteReplyRepository.cpp.i
+
+src/repo/sqlite/SqliteReplyRepository.s: src/repo/sqlite/SqliteReplyRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteReplyRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteReplyRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteReplyRepository.cpp.s
+
+src/repo/sqlite/SqliteThreadRepository.o: src/repo/sqlite/SqliteThreadRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteThreadRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteThreadRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteThreadRepository.cpp.o
+
+src/repo/sqlite/SqliteThreadRepository.i: src/repo/sqlite/SqliteThreadRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteThreadRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteThreadRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteThreadRepository.cpp.i
+
+src/repo/sqlite/SqliteThreadRepository.s: src/repo/sqlite/SqliteThreadRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteThreadRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteThreadRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteThreadRepository.cpp.s
+
+src/repo/sqlite/SqliteUserRepository.o: src/repo/sqlite/SqliteUserRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteUserRepository.o
+
+# target to build an object file
+src/repo/sqlite/SqliteUserRepository.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o
+.PHONY : src/repo/sqlite/SqliteUserRepository.cpp.o
+
+src/repo/sqlite/SqliteUserRepository.i: src/repo/sqlite/SqliteUserRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteUserRepository.i
+
+# target to preprocess a source file
+src/repo/sqlite/SqliteUserRepository.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.i
+.PHONY : src/repo/sqlite/SqliteUserRepository.cpp.i
+
+src/repo/sqlite/SqliteUserRepository.s: src/repo/sqlite/SqliteUserRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteUserRepository.s
+
+# target to generate assembly for a file
+src/repo/sqlite/SqliteUserRepository.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.s
+.PHONY : src/repo/sqlite/SqliteUserRepository.cpp.s
+
+src/service/ForumService.o: src/service/ForumService.cpp.o
+.PHONY : src/service/ForumService.o
+
+# target to build an object file
+src/service/ForumService.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o
+.PHONY : src/service/ForumService.cpp.o
+
+src/service/ForumService.i: src/service/ForumService.cpp.i
+.PHONY : src/service/ForumService.i
+
+# target to preprocess a source file
+src/service/ForumService.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/service/ForumService.cpp.i
+.PHONY : src/service/ForumService.cpp.i
+
+src/service/ForumService.s: src/service/ForumService.cpp.s
+.PHONY : src/service/ForumService.s
+
+# target to generate assembly for a file
+src/service/ForumService.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/service/ForumService.cpp.s
+.PHONY : src/service/ForumService.cpp.s
+
+src/service/ThreadService.o: src/service/ThreadService.cpp.o
+.PHONY : src/service/ThreadService.o
+
+# target to build an object file
+src/service/ThreadService.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o
+.PHONY : src/service/ThreadService.cpp.o
+
+src/service/ThreadService.i: src/service/ThreadService.cpp.i
+.PHONY : src/service/ThreadService.i
+
+# target to preprocess a source file
+src/service/ThreadService.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.i
+.PHONY : src/service/ThreadService.cpp.i
+
+src/service/ThreadService.s: src/service/ThreadService.cpp.s
+.PHONY : src/service/ThreadService.s
+
+# target to generate assembly for a file
+src/service/ThreadService.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/campuswall.dir/build.make CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.s
+.PHONY : src/service/ThreadService.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -163,9 +499,51 @@ help:
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
 	@echo "... campuswall"
+	@echo "... src/common/Logger.o"
+	@echo "... src/common/Logger.i"
+	@echo "... src/common/Logger.s"
+	@echo "... src/db/DatabaseFactory.o"
+	@echo "... src/db/DatabaseFactory.i"
+	@echo "... src/db/DatabaseFactory.s"
+	@echo "... src/db/sqlite/SqliteDatabase.o"
+	@echo "... src/db/sqlite/SqliteDatabase.i"
+	@echo "... src/db/sqlite/SqliteDatabase.s"
+	@echo "... src/db/sqlite/SqliteTransaction.o"
+	@echo "... src/db/sqlite/SqliteTransaction.i"
+	@echo "... src/db/sqlite/SqliteTransaction.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"
+	@echo "... src/repo/sqlite/SqliteAttachmentRepository.o"
+	@echo "... src/repo/sqlite/SqliteAttachmentRepository.i"
+	@echo "... src/repo/sqlite/SqliteAttachmentRepository.s"
+	@echo "... src/repo/sqlite/SqliteFavoriteRepository.o"
+	@echo "... src/repo/sqlite/SqliteFavoriteRepository.i"
+	@echo "... src/repo/sqlite/SqliteFavoriteRepository.s"
+	@echo "... src/repo/sqlite/SqliteForumRepository.o"
+	@echo "... src/repo/sqlite/SqliteForumRepository.i"
+	@echo "... src/repo/sqlite/SqliteForumRepository.s"
+	@echo "... src/repo/sqlite/SqliteLikeRepository.o"
+	@echo "... src/repo/sqlite/SqliteLikeRepository.i"
+	@echo "... src/repo/sqlite/SqliteLikeRepository.s"
+	@echo "... src/repo/sqlite/SqliteRefreshTokenRepository.o"
+	@echo "... src/repo/sqlite/SqliteRefreshTokenRepository.i"
+	@echo "... src/repo/sqlite/SqliteRefreshTokenRepository.s"
+	@echo "... src/repo/sqlite/SqliteReplyRepository.o"
+	@echo "... src/repo/sqlite/SqliteReplyRepository.i"
+	@echo "... src/repo/sqlite/SqliteReplyRepository.s"
+	@echo "... src/repo/sqlite/SqliteThreadRepository.o"
+	@echo "... src/repo/sqlite/SqliteThreadRepository.i"
+	@echo "... src/repo/sqlite/SqliteThreadRepository.s"
+	@echo "... src/repo/sqlite/SqliteUserRepository.o"
+	@echo "... src/repo/sqlite/SqliteUserRepository.i"
+	@echo "... src/repo/sqlite/SqliteUserRepository.s"
+	@echo "... src/service/ForumService.o"
+	@echo "... src/service/ForumService.i"
+	@echo "... src/service/ForumService.s"
+	@echo "... src/service/ThreadService.o"
+	@echo "... src/service/ThreadService.i"
+	@echo "... src/service/ThreadService.s"
 .PHONY : help
 
 

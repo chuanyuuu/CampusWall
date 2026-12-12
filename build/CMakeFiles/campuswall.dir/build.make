@@ -72,10 +72,66 @@ include CMakeFiles/campuswall.dir/flags.make
 CMakeFiles/campuswall.dir/codegen:
 .PHONY : CMakeFiles/campuswall.dir/codegen
 
+CMakeFiles/campuswall.dir/src/common/Logger.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/common/Logger.cpp.o: /home/chuanyuuu/projects/CampusWall/src/common/Logger.cpp
+CMakeFiles/campuswall.dir/src/common/Logger.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/campuswall.dir/src/common/Logger.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/common/Logger.cpp.o -MF CMakeFiles/campuswall.dir/src/common/Logger.cpp.o.d -o CMakeFiles/campuswall.dir/src/common/Logger.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/common/Logger.cpp
+
+CMakeFiles/campuswall.dir/src/common/Logger.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/common/Logger.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/common/Logger.cpp > CMakeFiles/campuswall.dir/src/common/Logger.cpp.i
+
+CMakeFiles/campuswall.dir/src/common/Logger.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/common/Logger.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/common/Logger.cpp -o CMakeFiles/campuswall.dir/src/common/Logger.cpp.s
+
+CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o: /home/chuanyuuu/projects/CampusWall/src/db/DatabaseFactory.cpp
+CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o -MF CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o.d -o CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/db/DatabaseFactory.cpp
+
+CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/db/DatabaseFactory.cpp > CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.i
+
+CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/db/DatabaseFactory.cpp -o CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.s
+
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o: /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteDatabase.cpp
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o -MF CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o.d -o CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteDatabase.cpp
+
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteDatabase.cpp > CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.i
+
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteDatabase.cpp -o CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.s
+
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o: /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteTransaction.cpp
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o -MF CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o.d -o CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteTransaction.cpp
+
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteTransaction.cpp > CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.i
+
+CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteTransaction.cpp -o CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.s
+
 CMakeFiles/campuswall.dir/src/main.cpp.o: CMakeFiles/campuswall.dir/flags.make
 CMakeFiles/campuswall.dir/src/main.cpp.o: /home/chuanyuuu/projects/CampusWall/src/main.cpp
 CMakeFiles/campuswall.dir/src/main.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/campuswall.dir/src/main.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/campuswall.dir/src/main.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/main.cpp.o -MF CMakeFiles/campuswall.dir/src/main.cpp.o.d -o CMakeFiles/campuswall.dir/src/main.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/main.cpp
 
 CMakeFiles/campuswall.dir/src/main.cpp.i: cmake_force
@@ -86,26 +142,196 @@ CMakeFiles/campuswall.dir/src/main.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/main.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/main.cpp -o CMakeFiles/campuswall.dir/src/main.cpp.s
 
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteAttachmentRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteAttachmentRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteAttachmentRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteAttachmentRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteFavoriteRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_7) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteFavoriteRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteFavoriteRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteFavoriteRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteForumRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_8) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteForumRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteForumRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteForumRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteLikeRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_9) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteLikeRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteLikeRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteLikeRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteRefreshTokenRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_10) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteRefreshTokenRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteRefreshTokenRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteRefreshTokenRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteReplyRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_11) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteReplyRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteReplyRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteReplyRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteThreadRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_12) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteThreadRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteThreadRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteThreadRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o: /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteUserRepository.cpp
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_13) "Building CXX object CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o -MF CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o.d -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteUserRepository.cpp
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteUserRepository.cpp > CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.i
+
+CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteUserRepository.cpp -o CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.s
+
+CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o: /home/chuanyuuu/projects/CampusWall/src/service/ForumService.cpp
+CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_14) "Building CXX object CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o -MF CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o.d -o CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/service/ForumService.cpp
+
+CMakeFiles/campuswall.dir/src/service/ForumService.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/service/ForumService.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/service/ForumService.cpp > CMakeFiles/campuswall.dir/src/service/ForumService.cpp.i
+
+CMakeFiles/campuswall.dir/src/service/ForumService.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/service/ForumService.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/service/ForumService.cpp -o CMakeFiles/campuswall.dir/src/service/ForumService.cpp.s
+
+CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o: CMakeFiles/campuswall.dir/flags.make
+CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o: /home/chuanyuuu/projects/CampusWall/src/service/ThreadService.cpp
+CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o: CMakeFiles/campuswall.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_15) "Building CXX object CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o -MF CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o.d -o CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o -c /home/chuanyuuu/projects/CampusWall/src/service/ThreadService.cpp
+
+CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Preprocessing CXX source to CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/chuanyuuu/projects/CampusWall/src/service/ThreadService.cpp > CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.i
+
+CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green "Compiling CXX source to assembly CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/chuanyuuu/projects/CampusWall/src/service/ThreadService.cpp -o CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.s
+
 # Object files for target campuswall
 campuswall_OBJECTS = \
-"CMakeFiles/campuswall.dir/src/main.cpp.o"
+"CMakeFiles/campuswall.dir/src/common/Logger.cpp.o" \
+"CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o" \
+"CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o" \
+"CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o" \
+"CMakeFiles/campuswall.dir/src/main.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o" \
+"CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o" \
+"CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o"
 
 # External object files for target campuswall
 campuswall_EXTERNAL_OBJECTS =
 
+campuswall: CMakeFiles/campuswall.dir/src/common/Logger.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/db/DatabaseFactory.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/db/sqlite/SqliteDatabase.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/db/sqlite/SqliteTransaction.cpp.o
 campuswall: CMakeFiles/campuswall.dir/src/main.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteAttachmentRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteFavoriteRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteForumRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteLikeRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteRefreshTokenRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteReplyRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteThreadRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/repo/sqlite/SqliteUserRepository.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/service/ForumService.cpp.o
+campuswall: CMakeFiles/campuswall.dir/src/service/ThreadService.cpp.o
 campuswall: CMakeFiles/campuswall.dir/build.make
 campuswall: CMakeFiles/campuswall.dir/compiler_depend.ts
 campuswall: /usr/local/lib/libdrogon.a
-campuswall: /usr/lib/x86_64-linux-gnu/libsqlite3.so
-campuswall: /usr/local/lib/libtrantor.a
 campuswall: /usr/lib/x86_64-linux-gnu/libssl.so
 campuswall: /usr/lib/x86_64-linux-gnu/libcrypto.so
+campuswall: /usr/lib/x86_64-linux-gnu/libsqlite3.so
+campuswall: /usr/local/lib/libtrantor.a
 campuswall: /usr/lib/x86_64-linux-gnu/libjsoncpp.so
 campuswall: /usr/lib/x86_64-linux-gnu/libuuid.so
 campuswall: /usr/lib/x86_64-linux-gnu/libz.so
+campuswall: /usr/lib/x86_64-linux-gnu/libssl.so
+campuswall: /usr/lib/x86_64-linux-gnu/libcrypto.so
 campuswall: CMakeFiles/campuswall.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Linking CXX executable campuswall"
+	@$(CMAKE_COMMAND) -E cmake_echo_color "--switch=$(COLOR)" --green --bold --progress-dir=/home/chuanyuuu/projects/CampusWall/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_16) "Linking CXX executable campuswall"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/campuswall.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

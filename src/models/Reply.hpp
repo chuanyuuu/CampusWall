@@ -16,10 +16,6 @@ struct Reply {
     int64_t                createdAt      = 0;
 };
 
-struct Cursor {
-    int64_t createdAt;
-    int64_t id;
-};
 
 struct ReplyListItem {
     int64_t                id;

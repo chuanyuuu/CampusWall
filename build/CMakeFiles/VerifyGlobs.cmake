@@ -4,7 +4,26 @@
 # SOURCES at CMakeLists.txt:11 (file)
 file(GLOB_RECURSE NEW_GLOB LIST_DIRECTORIES false "/home/chuanyuuu/projects/CampusWall/src/*.cpp")
 set(OLD_GLOB
+  "/home/chuanyuuu/projects/CampusWall/src/auth/JwtUtil.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/auth/PasswordHash.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/common/Config.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/common/Logger.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/db/DatabaseFactory.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteDatabase.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/db/sqlite/SqliteTransaction.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/filters/AuthFilter.cpp"
   "/home/chuanyuuu/projects/CampusWall/src/main.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteAttachmentRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteFavoriteRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteForumRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteLikeRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteRefreshTokenRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteReplyRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteThreadRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/repo/sqlite/SqliteUserRepository.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/service/AuthService.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/service/ForumService.cpp"
+  "/home/chuanyuuu/projects/CampusWall/src/service/ThreadService.cpp"
   )
 if(NOT "${NEW_GLOB}" STREQUAL "${OLD_GLOB}")
   message("-- GLOB mismatch!")

@@ -2,15 +2,15 @@
 
 #include <memory>
 #include "ITransaction.hpp"
-#include "IAttachmentRepository.hpp"
-#include "IUserRepository.hpp"
-#include "IFavoriteRepository.hpp"
-#include "ILikeRepository.hpp"
-#include "IForumRepository.hpp"
-#include "IRefreshTokenRepository.hpp"
-#include "IReplyRepository.hpp"
-#include "IThreadRepository.hpp"
-#include "IUserRepository.hpp"
+#include "repo/IAttachmentRepository.hpp"
+#include "repo/IUserRepository.hpp"
+#include "repo/IFavoriteRepository.hpp"
+#include "repo/ILikeRepository.hpp"
+#include "repo/IForumRepository.hpp"
+#include "repo/IRefreshTokenRepository.hpp"
+#include "repo/IReplyRepository.hpp"
+#include "repo/IThreadRepository.hpp"
+#include "repo/IUserRepository.hpp"
 
 
 class IDatabase

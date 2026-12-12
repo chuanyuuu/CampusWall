@@ -3,7 +3,7 @@
 #include <optional>
 #include <cstdint>
 #include "models/User.hpp"
-#include "IUserRepository.hpp"
+#include "repo/IUserRepository.hpp"
 
 class SqliteUserRepository : public IUserRepository {
 public:

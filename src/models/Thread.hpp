@@ -42,11 +42,7 @@ struct ThreadListItem {
     int64_t     createdAt;
 };
 
-/** 游标分页 */
-struct Cursor {
-    int64_t createdAt;
-    int64_t id;
-};
+
 
 /** 详情 DTO：正文 + 附件 + 当前用户状态 */
 struct ThreadDetail {

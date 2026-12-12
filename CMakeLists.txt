@@ -12,6 +12,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
 )
 
+find_package(cpp-jwt CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
 find_package(Drogon CONFIG REQUIRED)
 
 add_executable(campuswall ${SOURCES})
@@ -19,7 +21,12 @@ add_executable(campuswall ${SOURCES})
 target_include_directories(campuswall PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
-target_link_libraries(campuswall PRIVATE  SQLite3_lib Drogon::Drogon )
+target_link_libraries(campuswall PRIVATE  
+    SQLite3_lib 
+    Drogon::Drogon 
+    cpp-jwt::cpp-jwt
+    OpenSSL::SSL 
+    OpenSSL::Crypto)
 
 target_compile_options(campuswall PRIVATE
     -Wall -Wextra
