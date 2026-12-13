@@ -2,7 +2,6 @@
 #include "common/Response.hpp"
 #include "service/ForumService.hpp"
 #include <cstdint>
-#include <cstdio>
 #include <drogon/HttpRequest.h>
 #include <exception>
 #include <json/value.h>
@@ -10,7 +9,6 @@
 #include <jsoncpp/json/json.h>
 
 void ForumController::list(const drogon::HttpRequestPtr&, CallBack &&callback){
-    perror("api/forums");
     try{
         auto forums = db_.forums().listAll();
         Json::Value arr(Json::arrayValue);

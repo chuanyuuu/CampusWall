@@ -6,7 +6,6 @@
 #include <optional>
 #include "db/IDatabase.hpp"
 #include "models/Cursor.hpp"
-#include "repo/IThreadRepository.hpp"
 
 
 struct ThreadItemDTO {

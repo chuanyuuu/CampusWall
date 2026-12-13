@@ -79,7 +79,6 @@ void Logger::log(LogLevel level, const char* file, int line,
     if (level < level_) return;
 
     std::ostringstream oss;
-    // 格式：2026-12-06 14:30:00.123 [INFO ] ThreadController.cpp:42 消息
     oss << log::timestamp()
         << " [" << log::levelName(level) << "] "
         << log::shortFile(file) << ":" << line << " "

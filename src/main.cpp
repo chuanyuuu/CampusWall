@@ -19,7 +19,6 @@ int main() {
 
     drogon::app().registerFilter(  std::make_shared<AuthFilter>());
     drogon::app().registerController(std::make_shared<AuthController>(*db));
-
     drogon::app().registerController(std::make_shared<ForumController>(*db));
     drogon::app().run();
 

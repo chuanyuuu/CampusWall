@@ -1,0 +1,39 @@
+#pragma once
+#include "db/IDatabase.hpp"
+#include "service/ThreadService.hpp"
+#include <cstdint>
+#include <drogon/HttpController.h>
+#include <drogon/HttpRequest.h>
+#include <drogon/HttpResponse.h>
+#include <drogon/HttpTypes.h>
+#include <functional>
+#include <json/value.h>
+#include <vector>
+
+using CallBack = std::function<void(const drogon::HttpResponsePtr&)>;
+class ThreadController : public drogon::HttpController<ThreadController,false>{
+    public:
+        METHOD_LIST_BEGIN
+        ADD_METHOD_TO(ThreadController::list,           "/api/thread",                   drogon::Get);
+        ADD_METHOD_TO(ThreadController::create,         "api/thread",                    drogon::Post);
+        ADD_METHOD_TO(ThreadController::detail,         "/api/thread/{1}",               drogon::Get);
+        ADD_METHOD_TO(ThreadController::search,         "/api/thread/search",            drogon::Get);
+        ADD_METHOD_TO(ThreadController::listLiked,      "/api/thread/me/likes",          drogon::Get);
+        ADD_METHOD_TO(ThreadController::listFavorited,  "/api/thread/me/favorites",      drogon::Get);
+        METHOD_LIST_END
+    
+        explicit ThreadController(IDatabase& db,std::string& url) : db_(db),url_(url){}
+
+        void list(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void search(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void detail(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
+        void create(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void listLiked(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void listFavorited(const drogon::HttpRequestPtr& req,CallBack&& callback);
+    private:
+        IDatabase& db_;
+        std::string& url_;
+
+        int64_t getViewerId(const drogon::HttpRequestPtr& req);
+        Json::Value buildListJson(const std::vector<ThreadItemDTO>& items);
+};

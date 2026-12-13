@@ -10,10 +10,11 @@
 
 
 void AuthController::registerUser(const drogon::HttpRequestPtr &req, CallBack &&callback){
-    auto json = *req->getJsonObject();
-    std::string username = json["username"].asString();
-    std::string password = json["password"].asString();
-    std::string email    = json["email"].asString();
+    auto json = req->getJsonObject();
+    if (!json) { callback(Response::badRequest("JSON格式错误")); return; }
+    std::string username = (*json)["username"].asString();
+    std::string password = (*json)["password"].asString();
+    std::string email    = (*json)["email"].asString();
     try{
         AuthService svc(db_);
         auto token = svc.registerUser(username, password,email);
@@ -29,9 +30,10 @@ void AuthController::registerUser(const drogon::HttpRequestPtr &req, CallBack &&
 }
 
 void AuthController::login(const drogon::HttpRequestPtr &req, CallBack &&callback){
-    auto json = *req->getJsonObject();
-    std::string username = json["username"].asString();
-    std::string password = json["password"].asString();
+    auto json = req->getJsonObject();
+    if (!json) { callback(Response::badRequest("JSON格式错误")); return; }
+    std::string username = (*json)["username"].asString();
+    std::string password = (*json)["password"].asString();
 
     try{
         AuthService svc(db_);
@@ -48,8 +50,9 @@ void AuthController::login(const drogon::HttpRequestPtr &req, CallBack &&callbac
 }
 
 void AuthController::refreshToken(const drogon::HttpRequestPtr &req, CallBack &&callback){
-    auto json = *req->getJsonObject();
-    std::string refreshToken = json["refreshToken"].asString();
+    auto json = req->getJsonObject();
+    if (!json) { callback(Response::badRequest("JSON格式错误")); return; }
+    std::string refreshToken = (*json)["refreshToken"].asString();
 
     try {
         AuthService svc(db_);
@@ -65,6 +68,7 @@ void AuthController::refreshToken(const drogon::HttpRequestPtr &req, CallBack &&
 
 void AuthController::logout(const drogon::HttpRequestPtr &req, CallBack &&callback){
     auto json = *req->getJsonObject();
+    if (!json) { callback(Response::badRequest("JSON格式错误")); return; }
     std::string refreshToken = json["refreshToken"].asString();
 
     try {

@@ -53,11 +53,6 @@ class SqliteStmt{
             return v ? bindInt64(i, *v) : bindNull(i);
         }
 
-        int64_t colInt64(int i){
-            assertValidIndex(i);
-            return sqlite3_column_int64(stmt_,i);
-        }
-
 
         void stepDone() {
             int rc = sqlite3_step(stmt_);
@@ -75,6 +70,10 @@ class SqliteStmt{
         void reset() {
             sqlite3_reset(stmt_);
             sqlite3_clear_bindings(stmt_);
+        }
+
+        int64_t colInt64(int i){
+            return sqlite3_column_int64(stmt_,i);
         }
 
         int colInt(int c) {

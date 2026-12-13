@@ -12,9 +12,9 @@ using CallBack = std::function<void(const drogon::HttpResponsePtr&)>;
 class ForumController : public drogon::HttpController<ForumController,false>{
     public:
         METHOD_LIST_BEGIN
-        METHOD_ADD(ForumController::list,        "/api/forums",     drogon::Get);
-        METHOD_ADD(ForumController::createForum, "/api/forums",     drogon::Post);
-        METHOD_ADD(ForumController::deleteForum, "/api/forums/{1}", drogon::Delete);
+        ADD_METHOD_TO(ForumController::list,        "/api/forums",     drogon::Get);
+        ADD_METHOD_TO(ForumController::createForum, "/api/forums",     drogon::Post);
+        ADD_METHOD_TO(ForumController::deleteForum, "/api/forums/{1}", drogon::Delete);
         METHOD_LIST_END
         explicit ForumController(IDatabase& db) : db_(db){}
 

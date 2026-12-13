@@ -45,7 +45,6 @@ void AuthFilter::doFilter(const drogon::HttpRequestPtr& req, drogon::FilterCallb
 bool AuthFilter::isPublic(const drogon::HttpRequestPtr& req) {
     const std::string path = req->path();
     const auto method = req->method();
-
     if (path == "/api/auth/login" || path == "/api/auth/register") return true;
 
     if (method == drogon::Post && path == "/api/threads") return true;

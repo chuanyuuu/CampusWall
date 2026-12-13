@@ -2,6 +2,8 @@
 #include "db/sqlite/SqliteStmt.hpp"
 #include "common/Time.hpp"
 
+#include <stdexcept>
+
 namespace {
 
 RefreshToken mapRt(SqliteStmt& s) {
@@ -38,8 +40,13 @@ int64_t SqliteRefreshTokenRepository::create(const RefreshToken& rt, ITransactio
      .bindText(3, rt.deviceInfo)
      .bindInt64(4, rt.expiresAt)
      .bindInt64(5, rt.createdAt);
-    s.stepDone();              
-    return s.colInt64(0); 
+
+    if (!s.stepRow()) {
+        throw std::runtime_error("insert refresh_tokens returned no row");
+    }
+    const int64_t id = s.colInt64(0);
+    s.stepDone();
+    return id;
 }
 
 bool SqliteRefreshTokenRepository::revoke(const std::string& tokenHash, ITransaction*) {
