@@ -47,7 +47,7 @@ export default {
     };
   },
   template: `
-    <header class="topbar">
+    <header class="topbar" :class="{ 'topbar--auth': isAuthPage }">
       <div class="topbar-inner">
         <a class="brand" href="#/" aria-label="南浔高级中学校园墙首页">
           <img class="brand-mark" src="./assets/images/school-logo.png" alt="" aria-hidden="true" />
