@@ -16,7 +16,18 @@ static drogon::HttpResponsePtr makeUnauthorizedResp(const std::string& msg = "�
 
 void AuthFilter::doFilter(const drogon::HttpRequestPtr& req, drogon::FilterCallback&& fcb, drogon::FilterChainCallback&& fccb) {
      if (isPublic(req)) {
-        tryParseToken(req); 
+        // 发帖接口允许游客访问；如果请求携带了 Token，则必须是有效 Token，
+        // 避免登录过期后静默降级成游客发帖。
+        const bool guestPost = (req->path() == "/api/threads" && req->method() == drogon::Post);
+        const bool hasAuthHeader = !req->getHeader("Authorization").empty();
+        if (guestPost && hasAuthHeader) {
+            if (!tryParseToken(req)) {
+                fcb(makeUnauthorizedResp("Token 无效或已过期"));
+                return;
+            }
+        } else {
+            tryParseToken(req);
+        }
         fccb();
         return;
     }
@@ -45,8 +56,12 @@ void AuthFilter::doFilter(const drogon::HttpRequestPtr& req, drogon::FilterCallb
 bool AuthFilter::isPublic(const drogon::HttpRequestPtr& req) {
     const std::string path = req->path();
     const auto method = req->method();
-    if (path == "/api/auth/login" || path == "/api/auth/register") return true;
+    // 登出和刷新令牌由请求体中的 refreshToken 自身完成校验，
+    // 不应因为 accessToken 过期而被拦住，否则刷新/登出流程无法工作。
+    if (path == "/api/auth/login" || path == "/api/auth/register" ||
+        path == "/api/auth/refresh" || path == "/api/auth/logout") return true;
 
+    // 游客可以发帖（服务层会自动匿名），点赞、收藏、评论等写操作仍需登录。
     if (method == drogon::Post && path == "/api/threads") return true;
 
     if (method == drogon::Get) {

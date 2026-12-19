@@ -3,8 +3,18 @@
 #include "common/Logger.hpp"
 #include <stdexcept>
 
+namespace {
+std::size_t utf8Length(const std::string& text) {
+    std::size_t count = 0;
+    for (unsigned char ch : text) {
+        if ((ch & 0xC0) != 0x80) ++count;
+    }
+    return count;
+}
+}  // namespace
+
 int64_t ForumService::createForum(int64_t userId, const std::string& name,
-                                  const std::string& description) {
+                                  const std::string& description, int postRoleMin) {
     auto user = db_.users().findById(userId);
     if (!user) {
         throw std::invalid_argument("用户不存在");
@@ -13,11 +23,14 @@ int64_t ForumService::createForum(int64_t userId, const std::string& name,
         throw std::runtime_error("没有权限创建板块");
     }
 
-    if (name.empty() || name.length() > 50) {
+    if (name.empty() || utf8Length(name) > 50) {
         throw std::invalid_argument("板块名称不能为空且不能超过50字");
     }
-    if (description.length() > 200) {
+    if (utf8Length(description) > 200) {
         throw std::invalid_argument("板块描述不能超过200字");
+    }
+    if (postRoleMin < 0 || postRoleMin > 2) {
+        throw std::invalid_argument("发帖最低角色参数不合法");
     }
 
     if (db_.forums().findByName(name).has_value()) {
@@ -27,6 +40,7 @@ int64_t ForumService::createForum(int64_t userId, const std::string& name,
     Forum f;
     f.name = name;
     f.description = description;
+    f.postRoleMin = postRoleMin;
     f.createdAt = timeutil::now();
     f.updatedAt = timeutil::now();
 

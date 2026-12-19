@@ -1,0 +1,50 @@
+import { computed } from 'vue';
+import { route } from './core/router.js';
+import ForumHome from './pages/ForumHome.js';
+import ForumDetail from './pages/ForumDetail.js';
+import ThreadDetail from './pages/ThreadDetail.js';
+import ThreadCreate from './pages/ThreadCreate.js';
+import MyActivity from './pages/MyActivity.js';
+import SearchPage from './pages/SearchPage.js';
+import AuthPage from './pages/AuthPage.js';
+import NotFound from './pages/NotFound.js';
+
+const App = {
+  name: 'App',
+  setup: function () {
+    const currentView = computed(function () {
+      const path = route.path;
+      if (path === '/' || path === '') return ForumHome;
+      if (path === '/auth') return AuthPage;
+      if (path === '/new') return ThreadCreate;
+      if (path === '/me') return MyActivity;
+      if (path === '/search') return SearchPage;
+      if (/^\/thread\/[^/]+$/.test(path)) return ThreadDetail;
+      if (/^\/forum\/[^/]+$/.test(path)) return ForumDetail;
+      return NotFound;
+    });
+
+    const viewKey = computed(function () {
+      return route.path;
+    });
+
+    return {
+      route: route,
+      currentView: currentView,
+      viewKey: viewKey
+    };
+  },
+  template: `
+    <div class="app-root">
+      <TopBar />
+      <transition name="page" mode="out-in">
+        <component :is="currentView" :key="viewKey" :route="route" />
+      </transition>
+      <ComposeFab />
+      <MobileNav />
+      <ToastStack />
+    </div>
+  `
+};
+
+export default App;

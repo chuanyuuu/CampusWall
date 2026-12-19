@@ -14,12 +14,17 @@ using CallBack = std::function<void(const drogon::HttpResponsePtr&)>;
 class ThreadController : public drogon::HttpController<ThreadController,false>{
     public:
         METHOD_LIST_BEGIN
-        ADD_METHOD_TO(ThreadController::list,           "/api/thread",                   drogon::Get);
-        ADD_METHOD_TO(ThreadController::create,         "api/thread",                    drogon::Post);
-        ADD_METHOD_TO(ThreadController::detail,         "/api/thread/{1}",               drogon::Get);
-        ADD_METHOD_TO(ThreadController::search,         "/api/thread/search",            drogon::Get);
-        ADD_METHOD_TO(ThreadController::listLiked,      "/api/thread/me/likes",          drogon::Get);
-        ADD_METHOD_TO(ThreadController::listFavorited,  "/api/thread/me/favorites",      drogon::Get);
+        ADD_METHOD_TO(ThreadController::list,           "/api/threads",                drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::create,         "/api/threads",                drogon::Post, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::search,         "/api/threads/search",         drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listMine,       "/api/threads/me",             drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listLiked,      "/api/threads/me/likes",       drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listFavorited,  "/api/threads/me/favorites",   drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::detail,         "/api/threads/{1}",            drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::toggleLike,     "/api/threads/{1}/like",       drogon::Post, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::toggleFavorite, "/api/threads/{1}/favorite",   drogon::Post, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listReplies,    "/api/threads/{1}/replies",    drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::createReply,    "/api/threads/{1}/replies",    drogon::Post, "AuthFilter");
         METHOD_LIST_END
     
         explicit ThreadController(IDatabase& db,std::string& url) : db_(db),url_(url){}
@@ -28,8 +33,13 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         void search(const drogon::HttpRequestPtr& req,CallBack&& callback);
         void detail(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void create(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void listMine(const drogon::HttpRequestPtr& req, CallBack&& callback);
         void listLiked(const drogon::HttpRequestPtr& req,CallBack&& callback);
-        void listFavorited(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void listFavorited(const drogon::HttpRequestPtr& req, CallBack&& callback);
+        void toggleLike(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
+        void toggleFavorite(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
+        void listReplies(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
+        void createReply(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
     private:
         IDatabase& db_;
         std::string& url_;

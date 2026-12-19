@@ -3,16 +3,18 @@
 #include "common/Config.hpp"
 #include "auth/JwtUtil.hpp"
 #include "controllers/ForumController.hpp"
+#include "controllers/ThreadController.hpp"
 #include "db/DatabaseFactory.hpp"
 #include "filters/AuthFilter.hpp"
 #include <memory>
 #include <drogon/drogon.h>
+#include <string>
 
 int main() {
 
     drogon::app().loadConfigFile("config/config.json");
     AppConfig appConfig = loadConfig();
-
+    std::string url = appConfig.minio.baseUrl;
     JwtUtil::init(appConfig.jwt.secret, appConfig.jwt.issuer);
 
     [[maybe_unused]] auto db = createDatabase(appConfig.db);
@@ -20,6 +22,7 @@ int main() {
     drogon::app().registerFilter(  std::make_shared<AuthFilter>());
     drogon::app().registerController(std::make_shared<AuthController>(*db));
     drogon::app().registerController(std::make_shared<ForumController>(*db));
+    drogon::app().registerController(std::make_shared<ThreadController>(*db,url));
     drogon::app().run();
 
 

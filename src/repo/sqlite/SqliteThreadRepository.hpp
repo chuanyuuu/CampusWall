@@ -21,6 +21,7 @@ public:
     bool softDelete(int64_t id, int64_t now, ITransaction* tx) override;
     bool incrReplyCount(int64_t id, int delta, int64_t now, ITransaction* tx) override;
     bool incrLikeCount(int64_t id, int delta, ITransaction* tx) override;
+    bool incrFavoriteCount(int64_t id, int delta, ITransaction* tx) override;
     bool incrViewCount(int64_t id) override;
     int64_t countByForum(int64_t forumId) override;
     int softDeleteByForum(int64_t forumId, int64_t now, ITransaction* tx = nullptr) override;

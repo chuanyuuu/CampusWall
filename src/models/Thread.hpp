@@ -5,11 +5,7 @@
 #include <string>
 #include <vector>
 
-/**
- * 主题（帖子）实体。
- * content 里存 attachment:id 占位，不存 URL。
- * isOfficial / isPinned: 管理员官方帖、置顶帖。
- */
+
 struct Thread {
     int64_t     id             = 0;
     int64_t     forumId        = 0;
@@ -31,6 +27,7 @@ struct Thread {
 /** 列表项：轻量字段，不查 content */
 struct ThreadListItem {
     int64_t     id;
+    int64_t     forumId = 0;
     int64_t     userId;
     std::string title;
     int         isAnonymous;
@@ -38,19 +35,18 @@ struct ThreadListItem {
     int         isPinned;
     int64_t     replyCount;
     int64_t     likeCount;
-    std::string coverKey;      // 封面 MinIO key，可能为空
+    std::string coverKey;     
     int64_t     createdAt;
-    bool isLiked;
-    bool isFavorited;
+    bool isLiked = false;
+    bool isFavorited = false;
 };
 
 
 
-/** 详情 DTO：正文 + 附件 + 当前用户状态 */
 struct ThreadDetail {
     Thread      thread;
-    std::string renderedContent;          // 已替换 attachment:id 为 URL
-    bool        liked     = false;        // 当前用户是否已赞
-    bool        favorited = false;        // 当前用户是否已收藏
+    std::string renderedContent;          
+    bool        liked     = false;       
+    bool        favorited = false;       
     std::vector<struct Attachment> attachments;
 };

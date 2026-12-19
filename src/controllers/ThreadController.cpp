@@ -8,25 +8,76 @@
 #include <optional>
 #include <string>
 
+namespace {
+
+int parseLimit(const drogon::HttpRequestPtr& req, int fallback, int maxLimit) {
+    const std::string value = req->getParameter("limit");
+    if (value.empty()) return fallback;
+    try {
+        int limit = std::stoi(value);
+        if (limit < 1) return 1;
+        if (limit > maxLimit) return maxLimit;
+        return limit;
+    } catch (...) {
+        return fallback;
+    }
+}
+
+std::optional<Cursor> parseCursor(const drogon::HttpRequestPtr& req) {
+    const std::string timeText = req->getParameter("cursorTime");
+    const std::string idText = req->getParameter("cursorId");
+    if (timeText.empty() || idText.empty()) return std::nullopt;
+    try {
+        return Cursor{std::stoll(timeText), std::stoll(idText)};
+    } catch (...) {
+        return std::nullopt;
+    }
+}
+
+Json::Value buildReplyJson(const std::vector<ReplyItemDTO>& replies) {
+    Json::Value arr(Json::arrayValue);
+    for (const auto& item : replies) {
+        Json::Value v;
+        v["id"] = (Json::Int64)item.id;
+        v["userId"] = (Json::Int64)item.userId;
+        v["authorName"] = item.authorName;
+        v["isAnonymous"] = item.isAnonymous;
+        if (item.parentReplyId.has_value()) {
+            v["parentReplyId"] = (Json::Int64)*item.parentReplyId;
+        } else {
+            v["parentReplyId"] = Json::Value(Json::nullValue);
+        }
+        v["content"] = item.content;
+        v["createdAt"] = (Json::Int64)item.createdAt;
+        arr.append(v);
+    }
+    return arr;
+}
+
+}  // namespace
+
 int64_t ThreadController::getViewerId(const drogon::HttpRequestPtr &req){
     if (req->attributes()->find("userId")) return std::stoll(req->attributes()->get<std::string>("userId"));
     return 0;
 }
 
 Json::Value ThreadController::buildListJson(const std::vector<ThreadItemDTO> &items){
-   Json::Value arr;
+   Json::Value arr(Json::arrayValue);
    for (const auto& item : items){
         Json::Value v;
-        v["id"] = item.id;
-        v["authorId"] = item.authorId;
+        v["id"] = (Json::Int64)item.id;
+        v["forumId"] = (Json::Int64)item.forumId;
+        v["authorId"] = (Json::Int64)item.authorId;
         v["authorName"] = item.authorName;
         v["title"] = item.title;
+        v["contentPreview"] = item.contentPreview;
         v["isAnonymous"] = item.isAnonymous;
-        v["replyCount"] = item.replyCount;
+        v["replyCount"] = (Json::Int64)item.replyCount;
+        v["likeCount"] = (Json::Int64)item.likeCount;
         v["isLiked"] = item.isLiked;
         v["isFavorited"] = item.isFavorited;
         v["coverUrl"] = item.coverUrl;
-        v["createdAt"] = item.createdAt;
+        v["createdAt"] = (Json::Int64)item.createdAt;
         arr.append(v);
    }
    return arr;
@@ -34,22 +85,26 @@ Json::Value ThreadController::buildListJson(const std::vector<ThreadItemDTO> &it
 
 void ThreadController::list(const drogon::HttpRequestPtr &req, CallBack &&callback){
     int64_t viewerId = getViewerId(req);
-    int64_t forumId  = req->getParameter("forumId").empty() ? -1 : std::stoll(req->getParameter("forumId"));
-    int     limit    = req->getParameter("limit").empty() ? 20 : std::stoi(req->getParameter("limit"));
-    std::optional<Cursor> cursor = std::nullopt;
-    if (!req->getParameter("cursorTime").empty() && !req->getParameter("cursorId").empty()){
-        cursor = Cursor{
-            std::stoll(req->getParameter("cursorTime")),
-            std::stoll(req->getParameter("cursorId"))
-        };
+    int64_t forumId  = -1;
+    const std::string forumText = req->getParameter("forumId");
+    if (!forumText.empty()) {
+        try {
+            forumId = std::stoll(forumText);
+        } catch (...) {
+            callback(Response::badRequest("forumId 参数格式错误"));
+            return;
+        }
     }
+
     try {
         ThreadService svc(db_,url_);
-        auto items = svc.listThreads(forumId, viewerId, cursor, limit);
+        auto items = svc.listThreads(forumId, viewerId, parseCursor(req), parseLimit(req, 20, 50));
         Json::Value res;
         res["threads"] = buildListJson(items);
         callback(Response::ok(res));
-    }catch(...){
+    } catch (const std::exception& e) {
+        callback(Response::internalError(e.what()));
+    } catch (...) {
         callback(Response::internalError());
     }
 }
@@ -58,21 +113,196 @@ void ThreadController::list(const drogon::HttpRequestPtr &req, CallBack &&callba
 void ThreadController::search(const drogon::HttpRequestPtr &req, CallBack &&callback){
     std::string keyword = req->getParameter("keyword");
     int64_t viewerId = getViewerId(req);
-    int     limit    = req->getParameter("limit").empty() ? 20 : std::stoi(req->getParameter("limit"));
-    std::optional<Cursor> cursor = std::nullopt;
-    if (!req->getParameter("cursorTime").empty() && !req->getParameter("cursorId").empty()){
-        cursor = Cursor{
-            std::stoll(req->getParameter("cursorTime")),
-            std::stoll(req->getParameter("cursorId"))
-        };
-    }
     try{
         ThreadService svc(db_,url_);
-        auto items = svc.searchThreads(keyword, viewerId, cursor, limit);
-        Json::Value res = buildListJson(items);
+        auto items = svc.searchThreads(keyword, viewerId, parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
         callback(Response::ok(res));
     }catch(const std::exception& e){
         callback(Response::badRequest(e.what()));
     }
+}
 
+void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId) {
+    int64_t viewerId = getViewerId(req);
+
+    try {
+        ThreadService svc(db_,url_);
+        auto dto = svc.getThreadDetail(threadId, viewerId);
+        
+        Json::Value res;
+        res["id"]          = (Json::Int64)dto.id;
+        res["forumId"]     = (Json::Int64)dto.forumId;
+        res["title"]       = dto.title;
+        res["content"]     = dto.content;
+        res["authorId"]    = (Json::Int64)dto.authorId;
+        res["authorName"]  = dto.authorName;
+        res["isAnonymous"] = dto.isAnonymous;
+        res["likeCount"]   = (Json::Int64)dto.likeCount;
+        res["replyCount"]  = (Json::Int64)dto.replyCount;
+        res["favoriteCount"] = (Json::Int64)dto.favoriteCount;
+        res["isLiked"]     = dto.isLiked;
+        res["isFavorited"] = dto.isFavorited;
+        res["createdAt"]   = (Json::Int64)dto.createdAt;
+        
+        Json::Value atts(Json::arrayValue);
+        for (const auto& a : dto.attachments) {
+            Json::Value av;
+            av["id"]   = (Json::Int64)a.id;
+            av["url"]  = "/files/" + a.storageKey; 
+            av["mime"] = a.mimeType;
+            atts.append(av);
+        }
+        res["attachments"] = atts;
+        
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        callback(Response::notFound(e.what()));
+    }
+}
+
+void ThreadController::create(const drogon::HttpRequestPtr &req, CallBack &&callback){
+    // userId = 0 表示游客发帖；AuthFilter 仅在未携带 Token 时放行游客。
+    int64_t userId = getViewerId(req);
+    auto json = req->getJsonObject();
+    if (!json || !json->isObject()) { callback(Response::badRequest("JSON格式错误")); return; }
+
+    try {
+        int64_t forumId      = (*json)["forumId"].asInt64();
+        std::string title    = (*json)["title"].asString();
+        std::string content  = (*json)["content"].asString();
+        bool isAnonymous     = json->isMember("isAnonymous") && (*json)["isAnonymous"].asBool();
+        
+        std::vector<int64_t> attachmentIds;
+        if (json->isMember("attachmentIds") && (*json)["attachmentIds"].isArray()) {
+            for (const auto& id : (*json)["attachmentIds"]) {
+                attachmentIds.push_back(id.asInt64());
+            }
+        }
+
+        ThreadService svc(db_,url_);
+        int64_t threadId = svc.createThread(userId, forumId, title, content, isAnonymous, attachmentIds);
+        
+        Json::Value res;
+        res["threadId"] = (Json::Int64)threadId;
+        res["message"] = "发帖成功";
+        callback(Response::created(res));
+    } catch (const std::exception& e) {
+        callback(Response::badRequest(e.what()));
+    }
+}
+
+void ThreadController::listMine(const drogon::HttpRequestPtr& req, CallBack&& callback) {
+    int64_t userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录")); return; }
+    try {
+        ThreadService svc(db_,url_);
+        auto items = svc.listUserThreads(userId, userId, parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
+        callback(Response::ok(res));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+void ThreadController::listLiked(const drogon::HttpRequestPtr& req,CallBack&& callback) {
+    int64_t userId = getViewerId(req); 
+    if (userId <= 0) { callback(Response::unauthorized("请先登录")); return; }
+    try {
+        ThreadService svc(db_,url_);
+        auto items = svc.listLikedThreads(userId, userId, parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
+        callback(Response::ok(res));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+
+void ThreadController::listFavorited(const drogon::HttpRequestPtr& req, CallBack&& callback) {
+    int64_t userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录")); return; }
+    try {
+        ThreadService svc(db_,url_);
+        auto items = svc.listFavoritedThreads(userId, userId, parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
+        callback(Response::ok(res));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+void ThreadController::toggleLike(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId) {
+    int64_t userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录后再点赞")); return; }
+    try {
+        ThreadService svc(db_,url_);
+        auto result = svc.toggleLike(userId, threadId);
+        Json::Value res;
+        res["liked"] = result.liked;
+        res["likeCount"] = (Json::Int64)result.likeCount;
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        callback(Response::badRequest(e.what()));
+    }
+}
+
+void ThreadController::toggleFavorite(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId) {
+    int64_t userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录后再收藏")); return; }
+    try {
+        ThreadService svc(db_,url_);
+        auto result = svc.toggleFavorite(userId, threadId);
+        Json::Value res;
+        res["favorited"] = result.favorited;
+        res["favoriteCount"] = (Json::Int64)result.favoriteCount;
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        callback(Response::badRequest(e.what()));
+    }
+}
+
+void ThreadController::listReplies(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId) {
+    int64_t viewerId = getViewerId(req);
+    try {
+        ThreadService svc(db_,url_);
+        auto replies = svc.listReplies(threadId, viewerId, parseCursor(req), parseLimit(req, 50, 100));
+        Json::Value res;
+        res["replies"] = buildReplyJson(replies);
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        callback(Response::notFound(e.what()));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+void ThreadController::createReply(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId) {
+    int64_t userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录后再评论")); return; }
+    auto json = req->getJsonObject();
+    if (!json || !json->isObject()) { callback(Response::badRequest("JSON格式错误")); return; }
+
+    try {
+        std::string content = (*json)["content"].asString();
+        bool isAnonymous = json->isMember("isAnonymous") && (*json)["isAnonymous"].asBool();
+        std::optional<int64_t> parentReplyId;
+        if (json->isMember("parentReplyId") && !(*json)["parentReplyId"].isNull()) {
+            int64_t parentId = (*json)["parentReplyId"].asInt64();
+            if (parentId > 0) parentReplyId = parentId;
+        }
+
+        ThreadService svc(db_,url_);
+        int64_t replyId = svc.createReply(userId, threadId, content, isAnonymous, parentReplyId);
+        Json::Value res;
+        res["replyId"] = (Json::Int64)replyId;
+        res["message"] = "评论成功";
+        callback(Response::created(res));
+    } catch (const std::exception& e) {
+        callback(Response::badRequest(e.what()));
+    }
 }

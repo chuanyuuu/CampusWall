@@ -18,13 +18,14 @@ find_package(Drogon CONFIG REQUIRED)
 
 add_executable(campuswall ${SOURCES})
 
-foreach(res sql config)
+foreach(res sql config www)
     if(EXISTS ${CMAKE_SOURCE_DIR}/${res})
-        add_custom_command(TARGET campuswall POST_BUILD
+        add_custom_target(copy_${res}_assets ALL
             COMMAND ${CMAKE_COMMAND} -E copy_directory
                     ${CMAKE_SOURCE_DIR}/${res}
-                    $<TARGET_FILE_DIR:campuswall>/${res}
+                    ${CMAKE_BINARY_DIR}/${res}
             COMMENT "Copying ${res}/ to build directory")
+        add_dependencies(campuswall copy_${res}_assets)
     endif()
 endforeach()
 

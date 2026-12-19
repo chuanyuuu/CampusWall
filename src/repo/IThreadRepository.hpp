@@ -9,20 +9,14 @@
 #include "models/Thread.hpp"
 #include "db/ITransaction.hpp"
 
-/**
- * 帖子列表查询条件。
- * forumId = -1 表示不按版块过滤（未来扩展用）。
- */
+
 struct ThreadListQuery {
     int64_t                forumId = -1;
-    std::optional<Cursor>  cursor;           // 无游标 = 从最新开始
+    std::optional<Cursor>  cursor;          
     int                    limit   = 20;
 };
 
-/**
- * 主题 Repo 接口。
- * content 里存 attachment:id 占位，不存 URL。
- */
+
 class IThreadRepository {
     public:
         virtual ~IThreadRepository() = default;
@@ -35,6 +29,8 @@ class IThreadRepository {
                                     ITransaction* tx = nullptr) = 0;
         virtual bool incrLikeCount(int64_t id, int delta,
                                 ITransaction* tx = nullptr) = 0;
+        virtual bool incrFavoriteCount(int64_t id, int delta,
+                                       ITransaction* tx = nullptr) = 0;
         virtual bool incrViewCount(int64_t id) = 0;
 
         // ---- 读 ----

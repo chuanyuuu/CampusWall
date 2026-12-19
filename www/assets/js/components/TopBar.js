@@ -1,0 +1,100 @@
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { appState, handleLogout } from '../core/store.js';
+import { route } from '../core/router.js';
+import { initialOf, displayName, roleLabel, avatarTone } from '../core/utils.js';
+
+export default {
+  name: 'TopBar',
+  setup: function () {
+    const menuOpen = ref(false);
+    const menuRef = ref(null);
+    const session = computed(function () { return appState.session; });
+    const isAuthPage = computed(function () { return route.path === '/auth'; });
+    const loginHref = computed(function () {
+      const path = route.path;
+      if (!path || path === '/' || path === '/auth') return '#/auth';
+      const query = new URLSearchParams(route.query).toString();
+      const fullPath = path + (query ? '?' + query : '');
+      return '#/auth?redirect=' + encodeURIComponent(fullPath);
+    });
+    const initial = computed(function () { return initialOf(displayName(session.value)); });
+    const name = computed(function () { return displayName(session.value); });
+
+    function toggleMenu() { menuOpen.value = !menuOpen.value; }
+    function onDocumentClick(event) {
+      if (menuOpen.value && menuRef.value && !menuRef.value.contains(event.target)) {
+        menuOpen.value = false;
+      }
+    }
+
+    onMounted(function () { document.addEventListener('click', onDocumentClick); });
+    onBeforeUnmount(function () { document.removeEventListener('click', onDocumentClick); });
+    watch(function () { return route.path; }, function () { menuOpen.value = false; });
+    watch(session, function () { menuOpen.value = false; });
+
+    return {
+      session: session,
+      name: name,
+      initial: initial,
+      isAuthPage: isAuthPage,
+      loginHref: loginHref,
+      menuOpen: menuOpen,
+      menuRef: menuRef,
+      toggleMenu: toggleMenu,
+      handleLogout: handleLogout,
+      roleLabel: roleLabel,
+      avatarTone: avatarTone
+    };
+  },
+  template: `
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#/" aria-label="南浔高级中学校园墙首页">
+          <span class="brand-mark" aria-hidden="true">墙</span>
+          <span class="brand-title">南浔高级中学校园墙</span>
+        </a>
+        <div class="topbar-actions">
+          <a v-if="isAuthPage" class="ghost-pill" href="#/">返回论坛</a>
+          <template v-else>
+            <div v-if="session" class="user-menu" ref="menuRef">
+              <button class="user-chip" type="button" aria-haspopup="menu" :aria-expanded="menuOpen ? 'true' : 'false'" @click.stop="toggleMenu">
+                <span class="avatar" :class="'tone-' + avatarTone(name)">{{ initial }}</span>
+                <span class="user-chip-name">{{ name }}</span>
+                <UiIcon name="chevronDown" :size="16" />
+              </button>
+              <transition name="pop">
+                <div v-if="menuOpen" class="user-dropdown" role="menu">
+                  <div class="user-dropdown-head">
+                    <span class="avatar avatar-lg" :class="'tone-' + avatarTone(name)">{{ initial }}</span>
+                    <div class="user-dropdown-meta">
+                      <strong>{{ name }}</strong>
+                      <span>{{ roleLabel(session.user.role) }} · ID {{ session.user.userId }}</span>
+                    </div>
+                  </div>
+                  <a class="dropdown-item" href="#/me?tab=posts" role="menuitem">
+                    <UiIcon name="edit" :size="18" />
+                    <span>我的帖子</span>
+                  </a>
+                  <a class="dropdown-item" href="#/me?tab=likes" role="menuitem">
+                    <UiIcon name="heart" :size="18" />
+                    <span>我的点赞</span>
+                  </a>
+                  <a class="dropdown-item" href="#/me?tab=favorites" role="menuitem">
+                    <UiIcon name="bookmark" :size="18" />
+                    <span>我的收藏</span>
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <button class="dropdown-item dropdown-item--danger" type="button" role="menuitem" @click="handleLogout">
+                    <UiIcon name="logout" :size="18" />
+                    <span>退出登录</span>
+                  </button>
+                </div>
+              </transition>
+            </div>
+            <a v-else class="login-circle" :href="loginHref" aria-label="登录">登录</a>
+          </template>
+        </div>
+      </div>
+    </header>
+  `
+};

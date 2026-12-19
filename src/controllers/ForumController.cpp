@@ -17,6 +17,10 @@ void ForumController::list(const drogon::HttpRequestPtr&, CallBack &&callback){
             v["id"] = f.id;
             v["name"] = f.name;
             v["description"] = f.description;
+            v["postRoleMin"] = f.postRoleMin;
+            v["threadCount"] = (Json::Int64)f.threadCount;
+            v["postCount"] = (Json::Int64)f.postCount;
+            v["sortOrder"] = f.sortOrder;
             arr.append(v);
         }
         Json::Value res;
@@ -34,10 +38,14 @@ void ForumController::createForum(const drogon::HttpRequestPtr &req, CallBack &&
     if (!json) { callback(Response::badRequest("JSON格式错误")); return; }
     std::string name = (*json)["name"].asString();
     std::string desc = (*json)["description"].asString();
+    int postRoleMin = 0;
+    if (json->isMember("postRoleMin") && (*json)["postRoleMin"].isNumeric()) {
+        postRoleMin = (*json)["postRoleMin"].asInt();
+    }
 
     try{
         ForumService svc(db_);
-        int64_t forumId = svc.createForum(userId, name, desc);
+        int64_t forumId = svc.createForum(userId, name, desc, postRoleMin);
         Json::Value res;
         res["forumId"] = forumId;
         callback(Response::created(res));
@@ -50,8 +58,6 @@ void ForumController::deleteForum(const drogon::HttpRequestPtr &req, CallBack &&
     int64_t userId = std::stoll(req->attributes()->get<std::string>("userId"));
     auto forum = db_.forums().findById(forumId);
     if (!forum) {callback(Response::notFound("板块未找到")); return;}
-    auto json = req->getJsonObject();
-    if (!json) { callback(Response::badRequest("Json格式错误")); return;}
     try{
         ForumService svc(db_);
         svc.deleteForum(userId, forum->name);

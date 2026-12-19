@@ -1,3 +1,6 @@
 /home/chuanyuuu/projects/CampusWall/build/CMakeFiles/campuswall.dir
+/home/chuanyuuu/projects/CampusWall/build/CMakeFiles/copy_sql_assets.dir
+/home/chuanyuuu/projects/CampusWall/build/CMakeFiles/copy_config_assets.dir
+/home/chuanyuuu/projects/CampusWall/build/CMakeFiles/copy_www_assets.dir
 /home/chuanyuuu/projects/CampusWall/build/CMakeFiles/edit_cache.dir
 /home/chuanyuuu/projects/CampusWall/build/CMakeFiles/rebuild_cache.dir

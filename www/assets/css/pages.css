@@ -1,0 +1,116 @@
+/* ============================================================
+ * 页面级样式：首页 Tab、栏目标题、搜索头、个人页头
+ * ============================================================ */
+
+/* ---------- 首页 Tab（X 风格下划线） ---------- */
+.feed-tabs {
+  display: flex;
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 30;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.feed-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  position: relative;
+  transition: background .15s ease;
+}
+.feed-tab:hover { background: var(--hover); }
+.feed-tab.active { color: var(--ink); font-weight: 800; }
+.feed-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--blue);
+}
+
+.guest-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+}
+.guest-banner a { color: var(--blue); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.guest-banner a:hover { text-decoration: underline; }
+
+/* ---------- 栏目 / 详情页粘性头部 ---------- */
+.detail-topbar {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 53px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.detail-actions { display: flex; align-items: center; gap: 6px; }
+.detail-topbar .ghost-btn { border: 0; padding: 8px 10px; font-size: 13px; }
+.detail-topbar .ghost-btn:hover { background: var(--hover); }
+.muted-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+
+.page-heading { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px 8px; }
+.page-heading-title { font-size: 20px; font-weight: 800; }
+.page-heading-sub { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+.search-header {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.search-header .search-box { flex: 1; }
+
+/* ---------- 栏目区块：版块详情 / 我的校园墙 / 评论 ---------- */
+.center-column .section { display: flex; flex-direction: column; gap: 0; }
+.center-column .section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.center-column .section-title { font-size: 17px; font-weight: 800; letter-spacing: 0; }
+.center-column .section-sub { margin-top: 2px; color: var(--muted); font-size: 12.5px; }
+
+/* 评论区的“评论”标题：X 风格直接作为分隔标题 */
+.replies-section > .section-head { align-items: center; }
+
+/* ---------- NotFound / 兜底居中列 ---------- */
+.detail-column { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
+
+/* ---------- 版块详情页头部 ---------- */
+.forum-hero + .section .section-head { border-top: 0; }
