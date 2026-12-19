@@ -18,6 +18,7 @@ import ThreadCard from './components/ThreadCard.js';
 import InfiniteScroll from './components/InfiniteScroll.js';
 import CreateForumModal from './components/CreateForumModal.js';
 import DeleteForumModal from './components/DeleteForumModal.js';
+import DeleteThreadModal from './components/DeleteThreadModal.js';
 
 const app = createApp(App);
 
@@ -34,6 +35,7 @@ app.component('ThreadCard', ThreadCard);
 app.component('InfiniteScroll', InfiniteScroll);
 app.component('CreateForumModal', CreateForumModal);
 app.component('DeleteForumModal', DeleteForumModal);
+app.component('DeleteThreadModal', DeleteThreadModal);
 
 initStore();
 initRouter();

@@ -49,6 +49,10 @@ export function createThread(payload) {
   return request('/api/threads', { method: 'POST', body: payload, auth: true });
 }
 
+export function deleteThread(id) {
+  return request('/api/threads/delete/' + encodeURIComponent(id), { method: 'POST', auth: true });
+}
+
 export function toggleLike(id) {
   return request('/api/threads/' + encodeURIComponent(id) + '/like', { method: 'POST', auth: true });
 }

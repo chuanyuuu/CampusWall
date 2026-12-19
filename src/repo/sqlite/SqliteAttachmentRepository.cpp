@@ -188,3 +188,13 @@ int SqliteAttachmentRepository::softDeleteByForum(int64_t forumId, int64_t now, 
     s.stepDone();
     return sqlite3_changes(db_);
 }
+
+int SqliteAttachmentRepository::softDeleteByThread(int64_t threadId, int64_t now,
+                                                   ITransaction*) {
+    SqliteStmt s(db_,
+        "UPDATE attachments SET is_deleted = 1, updated_at = ? "
+        "WHERE thread_id = ? AND is_deleted = 0");
+    s.bindInt64(1, now).bindInt64(2, threadId);
+    s.stepDone();
+    return sqlite3_changes(db_);
+}

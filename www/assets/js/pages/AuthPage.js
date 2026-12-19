@@ -181,16 +181,12 @@ export default {
   },
   template: `
     <div class="auth-page">
-      <div class="auth-shell">
-        <section class="auth-form-panel">
-          <div class="auth-hero">
-            <span class="brand-mark auth-hero-mark" aria-hidden="true">墙</span>
-            <h1 class="auth-hero-title">南浔高级中学校园墙</h1>
-            <p class="auth-hero-sub">连接每一位南浔学子 · 记录校园里的每一份热爱</p>
-          </div>
-          <div class="auth-card" :class="{ shaking: formShake }">
-            <h2 class="auth-card-title">{{ mode === 'login' ? '欢迎回来' : '加入校园墙' }}</h2>
+      <main class="auth-shell">
+        <div class="auth-card" :class="{ shaking: formShake }">
+          <header class="auth-form-head">
+            <h1 class="auth-card-title">{{ mode === 'login' ? '欢迎回来' : '加入校园墙' }}</h1>
             <p class="auth-card-sub">{{ mode === 'login' ? '登录你的账号，继续逛校园墙' : '填写信息，创建你的校园墙账号' }}</p>
+          </header>
 
             <div class="auth-tabs" role="tablist" aria-label="登录或注册">
               <button class="auth-tab" :class="{ active: mode === 'login' }" type="button" role="tab" :aria-selected="mode === 'login' ? 'true' : 'false'" @click="switchMode('login')">登录</button>
@@ -281,8 +277,8 @@ export default {
               </form>
             </transition>
           </div>
-        </section>
-      </div>
+        </main>
+      <p class="auth-footer-note">连接每一位浔高学子 · 记录校园里的每一份热爱</p>
     </div>
   `
 };

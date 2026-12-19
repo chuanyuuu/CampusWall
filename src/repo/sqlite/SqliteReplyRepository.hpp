@@ -13,6 +13,7 @@ public:
     int64_t create(const Reply& r, ITransaction* tx) override;
     std::optional<Reply> findById(int64_t id) override;
     std::vector<ReplyListItem> listByThread(int64_t threadId, Cursor c, int limit) override;
+    int softDeleteByThread(int64_t threadId, ITransaction* tx = nullptr) override;
     bool softDelete(int64_t id, ITransaction* tx) override;
     int64_t countByThread(int64_t threadId) override;
     int softDeleteByForum(int64_t forumId, ITransaction* tx = nullptr) override;

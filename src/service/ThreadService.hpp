@@ -38,6 +38,7 @@ struct ThreadDetailDTO {
     bool isLiked;
     bool isFavorited;
     int64_t createdAt;
+    bool canDelete = false;
     
     std::vector<struct Attachment> attachments;
 };
@@ -98,7 +99,7 @@ class ThreadService {
                                                         std::optional<Cursor> cursor, 
                                                         int limit);
 
-        ThreadDetailDTO getThreadDetail(int64_t threadId, int64_t viewerId);
+        ThreadDetailDTO getThreadDetail(int64_t threadId, int64_t viewerId, int viewerRole = 0);
 
         LikeToggleResult toggleLike(int64_t userId, int64_t threadId);
 
@@ -114,6 +115,11 @@ class ThreadService {
                             const std::string& content,
                             bool isAnonymous,
                             std::optional<int64_t> parentReplyId);
+
+        bool deleteThread(int64_t operatorId,
+                          int operatorRole,
+                          int64_t threadId
+        );
 
     private:
         IDatabase &db_;

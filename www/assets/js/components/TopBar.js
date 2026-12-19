@@ -50,7 +50,7 @@ export default {
     <header class="topbar">
       <div class="topbar-inner">
         <a class="brand" href="#/" aria-label="南浔高级中学校园墙首页">
-          <span class="brand-mark" aria-hidden="true">墙</span>
+          <img class="brand-mark" src="./assets/images/school-logo.png" alt="" aria-hidden="true" />
           <span class="brand-title">南浔高级中学校园墙</span>
         </a>
         <div class="topbar-actions">

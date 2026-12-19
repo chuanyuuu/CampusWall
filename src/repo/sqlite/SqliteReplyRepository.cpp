@@ -88,3 +88,12 @@ int SqliteReplyRepository::softDeleteByForum(int64_t forumId, ITransaction* ) {
     s.stepDone();
     return sqlite3_changes(db_);
 }
+
+int SqliteReplyRepository::softDeleteByThread(int64_t threadId, ITransaction*) {
+    SqliteStmt s(db_,
+        "UPDATE replies SET is_deleted = 1 "
+        "WHERE thread_id = ? AND is_deleted = 0");
+    s.bindInt64(1, threadId);
+    s.stepDone();
+    return sqlite3_changes(db_);
+}

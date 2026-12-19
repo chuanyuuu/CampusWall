@@ -16,6 +16,7 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         METHOD_LIST_BEGIN
         ADD_METHOD_TO(ThreadController::list,           "/api/threads",                drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::create,         "/api/threads",                drogon::Post, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::deleteT,         "/api/threads/delete/{1}",    drogon::Post, "AuthFilter");
         ADD_METHOD_TO(ThreadController::search,         "/api/threads/search",         drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::listMine,       "/api/threads/me",             drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::listLiked,      "/api/threads/me/likes",       drogon::Get,  "AuthFilter");
@@ -33,6 +34,7 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         void search(const drogon::HttpRequestPtr& req,CallBack&& callback);
         void detail(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void create(const drogon::HttpRequestPtr& req,CallBack&& callback);
+        void deleteT(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void listMine(const drogon::HttpRequestPtr& req, CallBack&& callback);
         void listLiked(const drogon::HttpRequestPtr& req,CallBack&& callback);
         void listFavorited(const drogon::HttpRequestPtr& req, CallBack&& callback);

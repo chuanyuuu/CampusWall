@@ -54,4 +54,6 @@ class IAttachmentRepository {
         virtual bool hardDelete(int64_t id, ITransaction* tx = nullptr) = 0;
         virtual int softDeleteByForum(int64_t forumId, int64_t now, 
                                   ITransaction* tx = nullptr) = 0;
+        virtual int softDeleteByThread(int64_t threadId, int64_t now,
+                               ITransaction* tx = nullptr) = 0;
 };

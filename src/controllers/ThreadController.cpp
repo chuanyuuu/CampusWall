@@ -7,6 +7,7 @@
 #include <json/value.h>
 #include <optional>
 #include <string>
+#include <sys/types.h>
 
 namespace {
 
@@ -20,6 +21,15 @@ int parseLimit(const drogon::HttpRequestPtr& req, int fallback, int maxLimit) {
         return limit;
     } catch (...) {
         return fallback;
+    }
+}
+
+int viewerRoleOf(const drogon::HttpRequestPtr& req) {
+    if (!req->attributes()->find("role")) return 0;
+    try {
+        return std::stoi(req->attributes()->get<std::string>("role"));
+    } catch (...) {
+        return 0;
     }
 }
 
@@ -129,7 +139,7 @@ void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& call
 
     try {
         ThreadService svc(db_,url_);
-        auto dto = svc.getThreadDetail(threadId, viewerId);
+        auto dto = svc.getThreadDetail(threadId, viewerId, viewerRoleOf(req));
         
         Json::Value res;
         res["id"]          = (Json::Int64)dto.id;
@@ -145,6 +155,7 @@ void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& call
         res["isLiked"]     = dto.isLiked;
         res["isFavorited"] = dto.isFavorited;
         res["createdAt"]   = (Json::Int64)dto.createdAt;
+        res["canDelete"]   = dto.canDelete;
         
         Json::Value atts(Json::arrayValue);
         for (const auto& a : dto.attachments) {
@@ -304,5 +315,21 @@ void ThreadController::createReply(const drogon::HttpRequestPtr& req, CallBack&&
         callback(Response::created(res));
     } catch (const std::exception& e) {
         callback(Response::badRequest(e.what()));
+    }
+}
+
+void ThreadController::deleteT(const drogon::HttpRequestPtr &req, CallBack &&callback, int64_t threadId){
+    auto userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录后再删除帖子")); return;}
+    int role = viewerRoleOf(req);
+    try {
+        ThreadService svc(db_,url_);
+        svc.deleteThread(userId, role, threadId);
+        Json::Value res;
+        res["message"] = "删除成功";
+        callback(Response::ok(res));
+    }catch(const std::exception& e){
+        callback(Response::badRequest(e.what()));
+        return;
     }
 }

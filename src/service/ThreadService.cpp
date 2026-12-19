@@ -3,6 +3,7 @@
 #include "common/Time.hpp"
 #include "models/Reply.hpp"
 #include <cstdint>
+#include <endian.h>
 #include <exception>
 #include <limits>
 #include <stdexcept>
@@ -171,7 +172,7 @@ std::vector<ThreadItemDTO> ThreadService::listFavoritedThreads(
     return result;
 }
 
-ThreadDetailDTO ThreadService::getThreadDetail(int64_t threadId, int64_t viewerId) {
+ThreadDetailDTO ThreadService::getThreadDetail(int64_t threadId, int64_t viewerId, int viewerRole) {
     LOG_INFO << "查询帖子详情: threadId=" << threadId << ", viewerId=" << viewerId;
 
     auto threadOpt = db_.threads().findById(threadId);
@@ -212,6 +213,7 @@ ThreadDetailDTO ThreadService::getThreadDetail(int64_t threadId, int64_t viewerI
         }
     }
 
+    dto.canDelete = viewerId > 0 && (viewerRole >= 2 || thread.userId == viewerId);
     return dto;
 }
 
@@ -340,6 +342,31 @@ int64_t ThreadService::createReply(int64_t userId,
                  << " userId=" << userId;
         return replyId;
     } catch (...) {
+        tx->rollback();
+        throw;
+    }
+}
+
+
+bool ThreadService::deleteThread(int64_t operatorId,int operatorRole, int64_t threadId){
+    if (operatorId <= 0) throw std::runtime_error("请先登录后再删除帖子");
+    auto thread = db_.threads().findById(threadId);
+    if (!thread.has_value()) throw std::runtime_error("帖子不存在或已被删除");
+    // 作者可删除自己的帖子；管理员（role >= 2）可删除任意帖子
+    if (operatorRole < 2 && thread->userId != operatorId) throw std::runtime_error("没有权限删除该帖子");
+    auto tx = db_.beginTransaction();
+    try {
+        auto now = timeutil::now();
+        bool ok = db_.threads().softDelete(threadId, now,tx.get());
+        if (!ok) throw std::runtime_error("删帖失败");
+        db_.attachments().softDeleteByThread(threadId, now,tx.get());
+        db_.replies().softDeleteByThread(threadId, tx.get());
+        db_.forums().incrThreadCount(thread->forumId, -1,tx.get());
+        tx->commit();
+        LOG_INFO << "帖子删除成功: threadId=" << threadId
+                 << ", operatorId=" << operatorId;
+        return true;
+    }catch(...){
         tx->rollback();
         throw;
     }

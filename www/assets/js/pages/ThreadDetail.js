@@ -43,6 +43,7 @@ export default {
 
     const likeBusy = ref(false);
     const favoriteBusy = ref(false);
+    const showDeleteThread = ref(false);
 
     const forumName = computed(function () {
       if (!thread.value) return '';
@@ -62,6 +63,14 @@ export default {
     });
     const attachments = computed(function () {
       return thread.value && Array.isArray(thread.value.attachments) ? thread.value.attachments : [];
+    });
+    const canDelete = computed(function () {
+      if (!thread.value || !session.value) return false;
+      if (typeof thread.value.canDelete === 'boolean') return thread.value.canDelete;
+      const user = session.value.user || {};
+      if (Number(user.role || 0) >= 2) return true;
+      const userId = Number(user.userId || 0);
+      return userId > 0 && Number(thread.value.authorId) === userId;
     });
 
     function goLogin() {
@@ -253,6 +262,17 @@ export default {
       return '回复 #' + reply.parentReplyId;
     }
 
+    function openDeleteThread() {
+      if (!thread.value || !canDelete.value) return;
+      showDeleteThread.value = true;
+    }
+
+    function handleThreadDeleted() {
+      showDeleteThread.value = false;
+      const forumId = thread.value && thread.value.forumId;
+      navigate(forumId ? '/forum/' + forumId : '/');
+    }
+
     onMounted(load);
 
     return {
@@ -271,6 +291,8 @@ export default {
       replySubmitting: replySubmitting,
       likeBusy: likeBusy,
       favoriteBusy: favoriteBusy,
+      canDelete: canDelete,
+      showDeleteThread: showDeleteThread,
       forumName: forumName,
       forumHref: forumHref,
       loginHref: loginHref,
@@ -280,6 +302,8 @@ export default {
       loadReplies: loadReplies,
       onToggleLike: onToggleLike,
       onToggleFavorite: onToggleFavorite,
+      openDeleteThread: openDeleteThread,
+      handleThreadDeleted: handleThreadDeleted,
       startReply: startReply,
       cancelReply: cancelReply,
       submitReply: submitReply,
@@ -297,9 +321,14 @@ export default {
         <main class="center-column">
         <div class="detail-topbar">
           <a class="ghost-btn" :href="forumHref"><UiIcon name="back" :size="18" /><span>{{ forumName ? ('返回' + forumName) : '返回论坛' }}</span></a>
-          <button class="ghost-btn" :class="{ spinning: loading }" type="button" :disabled="loading" @click="load">
-            <UiIcon name="refresh" :size="18" /><span>刷新</span>
-          </button>
+          <div class="detail-actions">
+            <button v-if="canDelete" class="ghost-btn detail-delete-btn" type="button" @click="openDeleteThread">
+              <UiIcon name="trash" :size="17" /><span>删除</span>
+            </button>
+            <button class="ghost-btn" :class="{ spinning: loading }" type="button" :disabled="loading" @click="load">
+              <UiIcon name="refresh" :size="18" /><span>刷新</span>
+            </button>
+          </div>
         </div>
 
         <div v-if="loading" class="state-card">
@@ -447,6 +476,7 @@ export default {
         </main>
         <RightSidebar />
       </div>
+      <DeleteThreadModal :open="showDeleteThread" :thread="thread" @close="showDeleteThread = false" @deleted="handleThreadDeleted" />
     </div>
   `
 };
