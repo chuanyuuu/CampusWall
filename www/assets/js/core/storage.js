@@ -154,6 +154,20 @@ export function saveTokens(accessToken, refreshToken) {
   return getSession();
 }
 
+/** 修改用户名后同步本地会话中的显示名，不改变令牌与登录状态。 */
+export function updateSessionUsername(username) {
+  const previous = readUser() || {};
+  previous.username = username;
+  const userJson = JSON.stringify(previous);
+  if (localStorage.getItem(KEYS.user)) localStorage.setItem(KEYS.user, userJson);
+  if (sessionStorage.getItem(KEYS.user)) sessionStorage.setItem(KEYS.user, userJson);
+  if (!localStorage.getItem(KEYS.user) && !sessionStorage.getItem(KEYS.user)) {
+    sessionStorage.setItem(KEYS.user, userJson);
+  }
+  notify();
+  return getSession();
+}
+
 export function getAccessToken() {
   return sessionStorage.getItem(KEYS.access);
 }

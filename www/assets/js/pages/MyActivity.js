@@ -1,6 +1,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { listForums } from '../services/forums.js';
+import AccountSettings from '../components/AccountSettings.js';
 import { listMyThreads, listMyLikes, listMyFavorites } from '../services/threads.js';
 
 const THREAD_LIMIT = 10;
@@ -28,13 +29,19 @@ const TAB_META = {
 
 export default {
   name: 'MyActivity',
+  components: { AccountSettings: AccountSettings },
   props: { route: { type: Object, default: function () { return {}; } } },
   setup: function (props) {
     const tab = computed(function () {
       const value = props.route.query && props.route.query.tab;
-      return value === 'likes' || value === 'favorites' ? value : 'posts';
+      return value === 'likes' || value === 'favorites' || value === 'settings' ? value : 'posts';
     });
     const meta = computed(function () { return TAB_META[tab.value] || TAB_META.posts; });
+    const pageTitle = computed(function () { return tab.value === 'settings' ? '账号设置' : '我的校园墙'; });
+    const pageSub = computed(function () {
+      if (tab.value === 'settings') return '修改你的用户名、个人简介和登录密码';
+      return '管理你发布的帖子，以及点赞、收藏过的内容';
+    });
     const session = computed(function () { return appState.session; });
     const loginHref = computed(function () {
       return '#/auth?redirect=' + encodeURIComponent('/me?tab=' + tab.value);
@@ -62,7 +69,7 @@ export default {
     }
 
     async function load(reset) {
-      if (!session.value) {
+      if (!session.value || tab.value === 'settings') {
         threads.value = [];
         loading.value = false;
         loadingMore.value = false;
@@ -110,7 +117,7 @@ export default {
 
     onMounted(function () {
       listForums().then(function (list) { forums.value = list; }).catch(function () {});
-      if (session.value) {
+      if (session.value && tab.value !== 'settings') {
         load(true);
       } else {
         loading.value = false;
@@ -118,6 +125,12 @@ export default {
     });
 
     watch(tab, function () {
+      if (tab.value === 'settings') {
+        requestSeq += 1;
+        loading.value = false;
+        loadingMore.value = false;
+        return;
+      }
       if (session.value) {
         load(true);
       } else {
@@ -130,6 +143,8 @@ export default {
     return {
       tab: tab,
       meta: meta,
+      pageTitle: pageTitle,
+      pageSub: pageSub,
       session: session,
       loginHref: loginHref,
       threads: threads,
@@ -160,17 +175,18 @@ export default {
 
         <template v-else>
           <section class="page-heading">
-            <h1 class="page-heading-title">我的校园墙</h1>
-            <p class="page-heading-sub">管理你发布的帖子，以及点赞、收藏过的内容</p>
+            <h1 class="page-heading-title">{{ pageTitle }}</h1>
+            <p class="page-heading-sub">{{ pageSub }}</p>
           </section>
 
           <nav class="tab-nav" aria-label="我的帖子分类">
             <a class="tab-link" :class="{ active: tab === 'posts' }" href="#/me?tab=posts">我的帖子</a>
             <a class="tab-link" :class="{ active: tab === 'likes' }" href="#/me?tab=likes">我的点赞</a>
             <a class="tab-link" :class="{ active: tab === 'favorites' }" href="#/me?tab=favorites">我的收藏</a>
+            <a class="tab-link" :class="{ active: tab === 'settings' }" href="#/me?tab=settings">账号设置</a>
           </nav>
 
-          <section class="section">
+          <section v-if="tab !== 'settings'" class="section">
             <div class="section-head">
               <div>
                 <h2 class="section-title">{{ meta.title }}</h2>
@@ -218,6 +234,7 @@ export default {
               <a v-else class="btn btn-primary" href="#/">去逛逛</a>
             </div>
           </section>
+          <AccountSettings v-else />
         </template>
         </main>
         <RightSidebar />

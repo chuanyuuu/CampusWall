@@ -8,9 +8,21 @@
 #include <exception>
 #include <stdexcept>
 #include <openssl/sha.h>
+#include <cstddef>
 #include <iomanip>
 #include <sstream>
 
+namespace {
+
+std::size_t utf8Length(const std::string& text) {
+    std::size_t count = 0;
+    for (unsigned char ch : text) {
+        if ((ch & 0xC0) != 0x80) ++count;
+    }
+    return count;
+}
+
+}
 
 std::string AuthService::sha256(const std::string& input) {
     unsigned char digest[SHA256_DIGEST_LENGTH];
@@ -40,11 +52,12 @@ std::string AuthService::issueAndSaveRefreshToken(int64_t userId) {
 TokenPair AuthService::registerUser(const std::string &username, const std::string &password,const std::string &email){
     LOG_INFO << "注册请求: username=" << username;
     if (email.empty()) throw std::invalid_argument("邮箱地址不能为空");
-    if (username.length() < 5 || username.length() > 20) throw std::invalid_argument("用户名长度需要在5-20之间");
-    if (password.length() < 6) throw std::invalid_argument("密码长度需要大于6");
+    if (utf8Length(username) < 3 || utf8Length(username) > 20) throw std::invalid_argument("用户名长度需在 3-20 个字符之间");
+    if (password.length() < 6) throw std::invalid_argument("密码长度至少为 6 位");
+    if (db_.users().findByEmail(email).has_value()) throw std::runtime_error("该邮箱已被绑定");
 
     std::string salt = PasswordHash::generateSalt();
-    std::string pwdHash = PasswordHash::hashPassowrd(password,salt);
+    std::string pwdHash = PasswordHash::hashPassword(password,salt);
 
     User u;
     u.username = username;

@@ -2,6 +2,7 @@
 #include "common/Response.hpp"
 #include "models/Cursor.hpp"
 #include "service/ThreadService.hpp"
+#include "models/User.hpp"
 #include <cstdint>
 #include <exception>
 #include <json/value.h>
@@ -71,6 +72,12 @@ int64_t ThreadController::getViewerId(const drogon::HttpRequestPtr &req){
     return 0;
 }
 
+bool publicUserVisible(IDatabase& db, int64_t userId) {
+    if (userId <= 0) return false;
+    auto user = db.users().findById(userId);
+    return user.has_value() && user->id > 0 && user->status != 2;
+}
+
 Json::Value ThreadController::buildListJson(const std::vector<ThreadItemDTO> &items){
    Json::Value arr(Json::arrayValue);
    for (const auto& item : items){
@@ -82,6 +89,7 @@ Json::Value ThreadController::buildListJson(const std::vector<ThreadItemDTO> &it
         v["title"] = item.title;
         v["contentPreview"] = item.contentPreview;
         v["isAnonymous"] = item.isAnonymous;
+        v["isAdminAuthor"] = item.isAdminAuthor;
         v["replyCount"] = (Json::Int64)item.replyCount;
         v["likeCount"] = (Json::Int64)item.likeCount;
         v["isLiked"] = item.isLiked;
@@ -149,6 +157,7 @@ void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& call
         res["authorId"]    = (Json::Int64)dto.authorId;
         res["authorName"]  = dto.authorName;
         res["isAnonymous"] = dto.isAnonymous;
+        res["isAdminAuthor"] = dto.isAdminAuthor;
         res["likeCount"]   = (Json::Int64)dto.likeCount;
         res["replyCount"]  = (Json::Int64)dto.replyCount;
         res["favoriteCount"] = (Json::Int64)dto.favoriteCount;
@@ -239,6 +248,45 @@ void ThreadController::listFavorited(const drogon::HttpRequestPtr& req, CallBack
     try {
         ThreadService svc(db_,url_);
         auto items = svc.listFavoritedThreads(userId, userId, parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
+        callback(Response::ok(res));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+void ThreadController::listUserPostsPublic(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t targetUserId) {
+    if (!publicUserVisible(db_, targetUserId)) { callback(Response::notFound("用户不存在")); return; }
+    try {
+        ThreadService svc(db_, url_);
+        auto items = svc.listPublicUserThreads(targetUserId, getViewerId(req), parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
+        callback(Response::ok(res));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+void ThreadController::listUserLikesPublic(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t targetUserId) {
+    if (!publicUserVisible(db_, targetUserId)) { callback(Response::notFound("用户不存在")); return; }
+    try {
+        ThreadService svc(db_, url_);
+        auto items = svc.listLikedThreads(targetUserId, getViewerId(req), parseCursor(req), parseLimit(req, 20, 50));
+        Json::Value res;
+        res["threads"] = buildListJson(items);
+        callback(Response::ok(res));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
+void ThreadController::listUserFavoritesPublic(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t targetUserId) {
+    if (!publicUserVisible(db_, targetUserId)) { callback(Response::notFound("用户不存在")); return; }
+    try {
+        ThreadService svc(db_, url_);
+        auto items = svc.listFavoritedThreads(targetUserId, getViewerId(req), parseCursor(req), parseLimit(req, 20, 50));
         Json::Value res;
         res["threads"] = buildListJson(items);
         callback(Response::ok(res));

@@ -5,6 +5,7 @@ import ForumDetail from './pages/ForumDetail.js';
 import ThreadDetail from './pages/ThreadDetail.js';
 import ThreadCreate from './pages/ThreadCreate.js';
 import MyActivity from './pages/MyActivity.js';
+import UserProfile from './pages/UserProfile.js';
 import SearchPage from './pages/SearchPage.js';
 import AuthPage from './pages/AuthPage.js';
 import NotFound from './pages/NotFound.js';
@@ -18,6 +19,7 @@ const App = {
       if (path === '/auth') return AuthPage;
       if (path === '/new') return ThreadCreate;
       if (path === '/me') return MyActivity;
+      if (/^\/user\/[^/]+$/.test(path)) return UserProfile;
       if (path === '/search') return SearchPage;
       if (/^\/thread\/[^/]+$/.test(path)) return ThreadDetail;
       if (/^\/forum\/[^/]+$/.test(path)) return ForumDetail;

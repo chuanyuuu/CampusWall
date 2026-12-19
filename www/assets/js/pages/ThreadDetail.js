@@ -72,6 +72,17 @@ export default {
       const userId = Number(user.userId || 0);
       return userId > 0 && Number(thread.value.authorId) === userId;
     });
+    const authorHref = computed(function () {
+      if (!thread.value || thread.value.isAnonymous) return '';
+      const id = Number(thread.value.authorId || 0);
+      return id > 0 ? '#/user/' + id : '';
+    });
+
+    function replyAuthorHref(reply) {
+      if (!reply || reply.isAnonymous) return '';
+      const id = Number(reply.userId || 0);
+      return id > 0 ? '#/user/' + id : '';
+    }
 
     function goLogin() {
       navigate('/auth', { redirect: '/thread/' + threadId.value });
@@ -292,6 +303,8 @@ export default {
       likeBusy: likeBusy,
       favoriteBusy: favoriteBusy,
       canDelete: canDelete,
+      authorHref: authorHref,
+      replyAuthorHref: replyAuthorHref,
       showDeleteThread: showDeleteThread,
       forumName: forumName,
       forumHref: forumHref,
@@ -346,10 +359,17 @@ export default {
         <template v-else>
           <article class="thread-detail-card">
             <header class="thread-detail-head">
-              <span class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initialOf(thread.authorName || '匿') }}</span>
+              <a v-if="authorHref" class="thread-avatar-link" :href="authorHref" :aria-label="'查看 ' + (thread.authorName || '用户') + ' 的主页'">
+                <span class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initialOf(thread.authorName || '匿') }}</span>
+              </a>
+              <span v-else class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initialOf(thread.authorName || '匿') }}</span>
               <div class="thread-detail-meta">
                 <div class="thread-detail-author">
-                  <strong>{{ thread.authorName || '匿名同学' }}</strong>
+                  <a v-if="authorHref" class="thread-author-link" :href="authorHref"><strong>{{ thread.authorName || '匿名同学' }}</strong></a>
+                  <strong v-else>{{ thread.authorName || '匿名同学' }}</strong>
+                  <span v-if="thread.isAdminAuthor" class="admin-badge admin-badge--detail" title="管理员发布">
+                    <UiIcon name="shield" :size="13" /><span>管理员</span>
+                  </span>
                   <span v-if="thread.isAnonymous" class="badge">匿名</span>
                 </div>
                 <div class="thread-detail-sub">
@@ -444,10 +464,14 @@ export default {
             <template v-else-if="replies.length">
               <div class="reply-list">
               <article v-for="(reply, index) in replies" :key="reply.id" class="reply-card" :style="{ '--i': index }">
-                <span class="reply-avatar" :class="'tone-' + avatarTone(reply.authorName || reply.id)">{{ initialOf(reply.authorName || '匿') }}</span>
+                <a v-if="replyAuthorHref(reply)" class="reply-avatar-link" :href="replyAuthorHref(reply)" :aria-label="'查看 ' + (reply.authorName || '用户') + ' 的主页'">
+                  <span class="reply-avatar" :class="'tone-' + avatarTone(reply.authorName || reply.id)">{{ initialOf(reply.authorName || '匿') }}</span>
+                </a>
+                <span v-else class="reply-avatar" :class="'tone-' + avatarTone(reply.authorName || reply.id)">{{ initialOf(reply.authorName || '匿') }}</span>
                 <div class="reply-body">
                   <div class="reply-meta">
-                    <strong>{{ reply.authorName || '匿名同学' }}</strong>
+                    <a v-if="replyAuthorHref(reply)" class="reply-author-link" :href="replyAuthorHref(reply)"><strong>{{ reply.authorName || '匿名同学' }}</strong></a>
+                    <strong v-else>{{ reply.authorName || '匿名同学' }}</strong>
                     <span v-if="reply.isAnonymous" class="badge">匿名</span>
                     <span v-if="reply.parentReplyId" class="reply-parent-tag">{{ parentLabel(reply) }}</span>
                     <span class="reply-time">· {{ timeAgo(reply.createdAt) }}</span>

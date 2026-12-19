@@ -15,6 +15,7 @@ public:
     std::optional<Thread> findById(int64_t id) override;
     std::vector<ThreadListItem> list(const ThreadListQuery& q, int64_t viewerId) override;
     std::vector<ThreadListItem> listByUser(int64_t userId, Cursor c, int limit) override;
+    std::vector<ThreadListItem> listPublicByUser(int64_t userId, Cursor c, int limit) override;
     std::vector<ThreadListItem> listLikedByUser(int64_t userId, Cursor c, int limit) override;
     std::vector<ThreadListItem> listFavoritedByUser(int64_t userId, Cursor c, int limit) override;
     std::vector<ThreadListItem> search(const std::string& keyword, int64_t viewerId, std::optional<Cursor> cursor, int limit) override;

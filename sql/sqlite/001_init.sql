@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   username      TEXT    NOT NULL UNIQUE,
   password_hash TEXT    NOT NULL,
   salt          TEXT    NOT NULL,
-  email         TEXT,
+  email         TEXT    NOT NULL UNIQUE,
   avatar_key    TEXT,
   role          INTEGER NOT NULL DEFAULT 0,
   status        INTEGER NOT NULL DEFAULT 0,   -- 0正常 1禁言 2封号

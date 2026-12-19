@@ -85,3 +85,15 @@ export function listMyLikes(options = {}) {
 export function listMyFavorites(options = {}) {
   return request('/api/threads/me/favorites' + buildQuery(cursorParams(options.cursor, options.limit || 10))).then(threadList);
 }
+
+export function listUserThreads(userId, options = {}) {
+  return request('/api/users/' + encodeURIComponent(userId) + '/threads' + buildQuery(cursorParams(options.cursor, options.limit || 10))).then(threadList);
+}
+
+export function listUserLikes(userId, options = {}) {
+  return request('/api/users/' + encodeURIComponent(userId) + '/likes' + buildQuery(cursorParams(options.cursor, options.limit || 10))).then(threadList);
+}
+
+export function listUserFavorites(userId, options = {}) {
+  return request('/api/users/' + encodeURIComponent(userId) + '/favorites' + buildQuery(cursorParams(options.cursor, options.limit || 10))).then(threadList);
+}

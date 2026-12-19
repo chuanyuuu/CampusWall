@@ -72,7 +72,7 @@ export default {
       const value = String(form[field] || '').trim();
       if (field === 'username') {
         if (!value) errors.username = '请输入账户名';
-        else if (mode.value === 'register' && (value.length < 5 || value.length > 20)) errors.username = '账户名长度需在 5-20 个字符之间';
+        else if (mode.value === 'register' && (Array.from(value).length < 3 || Array.from(value).length > 20)) errors.username = '账户名长度需在 3-20 个字符之间';
         else errors.username = '';
       } else if (field === 'password') {
         if (!form.password) errors.password = '请输入密码';

@@ -6,6 +6,7 @@
 struct User {
     int64_t     id           = 0;
     std::string username;
+    std::string bio;
     std::string passwordHash;
     std::string salt;
     std::string email;
@@ -20,6 +21,7 @@ struct User {
 struct UserPublic {
     int64_t     id;
     std::string username;
+    std::string bio;
     std::string avatarKey;
     int         role;
     int64_t     createdAt;

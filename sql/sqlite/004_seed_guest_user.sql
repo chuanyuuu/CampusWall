@@ -6,5 +6,5 @@
 
 INSERT OR IGNORE INTO users(id, username, password_hash, salt, email, avatar_key,
                            role, status, used_bytes, created_at, updated_at)
-VALUES (0, '__guest__', '!', '!', NULL, NULL,
+VALUES (0, '__guest__', '!', '!', '__guest__@campuswall.local', NULL,
         0, 2, 0, strftime('%s','now'), strftime('%s','now'));

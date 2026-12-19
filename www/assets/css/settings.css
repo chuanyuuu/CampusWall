@@ -1,0 +1,97 @@
+/* ============================================================
+ * 账号设置（我的 → 账号设置）
+ * ============================================================ */
+.account-settings { display: flex; flex-direction: column; }
+.settings-state { margin: 16px; border: 1px solid var(--line); border-radius: 16px; }
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px 24px;
+}
+
+/* 账号概览 */
+.settings-profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(29, 155, 240, .16);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(29, 155, 240, .11) 0%, rgba(255, 255, 255, .92) 62%, #fff 100%);
+  box-shadow: 0 6px 22px rgba(29, 155, 240, .06);
+}
+.settings-avatar {
+  width: 60px;
+  height: 60px;
+  font-size: 23px;
+  box-shadow: 0 4px 12px rgba(15, 20, 25, .08);
+}
+.settings-profile-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-profile-name { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.settings-profile-name strong {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.settings-profile-meta { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.settings-profile-bio {
+  margin-top: 8px;
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.settings-profile-bio.is-empty { color: var(--muted); }
+
+/* 设置卡片 */
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(15, 20, 25, .035);
+}
+.settings-card-head { display: flex; flex-direction: column; gap: 3px; }
+.settings-card-title { display: flex; align-items: center; gap: 7px; color: var(--ink); }
+.settings-card-title .ui-icon { color: var(--blue); flex: none; }
+.settings-card-title h2 { font-size: 16px; font-weight: 800; letter-spacing: 0; }
+.settings-card-sub { color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+
+.settings-form { display: flex; flex-direction: column; gap: 12px; }
+.settings-form .input { height: 46px; border-radius: 10px; }
+.settings-form .input--plain { padding-left: 12px; }
+.settings-form .textarea {
+  min-height: 108px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.65;
+  resize: vertical;
+}
+.settings-form .input:focus,
+.settings-form .textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(29, 155, 240, .10);
+}
+.settings-form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+.settings-form-actions .btn { min-width: 108px; }
+
+@media (max-width: 560px) {
+  .settings-stack { gap: 12px; padding: 12px 12px 20px; }
+  .settings-profile, .settings-card { padding: 14px; }
+  .settings-avatar { width: 52px; height: 52px; font-size: 20px; }
+  .settings-profile-name strong { font-size: 17px; }
+  .settings-form-actions .btn { width: 100%; }
+}

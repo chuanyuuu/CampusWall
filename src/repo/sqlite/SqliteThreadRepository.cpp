@@ -207,13 +207,29 @@ std::vector<ThreadListItem> SqliteThreadRepository::listByUser(
     return out;
 }
 
+std::vector<ThreadListItem> SqliteThreadRepository::listPublicByUser(
+    int64_t userId, Cursor c, int limit) {
+    std::string sql = std::string(kListSelect) +
+        "FROM threads t WHERE t.user_id=? AND t.is_deleted=0 AND t.is_anonymous=0 "
+        "AND (t.created_at,t.id) < (?,?) "
+        "ORDER BY t.created_at DESC, t.id DESC LIMIT ?";
+    SqliteStmt s(db_, sql);
+    s.bindInt64(1, userId)
+     .bindInt64(2, c.createdAt)
+     .bindInt64(3, c.id)
+     .bindInt(4, limit);
+    std::vector<ThreadListItem> out;
+    while (s.stepRow()) out.push_back(mapListItem(s));
+    return out;
+}
+
 std::vector<ThreadListItem> SqliteThreadRepository::listLikedByUser(
     int64_t userId, Cursor c, int limit) {
     std::string sql = std::string(kListSelect) +
         "FROM threads t JOIN likes l ON l.target_id=t.id AND l.target_type=1 "
         "WHERE l.user_id=? AND t.is_deleted=0 "
-        "AND (l.created_at,l.id) < (?,?) "
-        "ORDER BY l.created_at DESC, l.id DESC LIMIT ?";
+        "AND (t.created_at,t.id) < (?,?) "
+        "ORDER BY t.created_at DESC, t.id DESC LIMIT ?";
     SqliteStmt s(db_, sql);
     s.bindInt64(1, userId)
      .bindInt64(2, c.createdAt)
@@ -229,8 +245,8 @@ std::vector<ThreadListItem> SqliteThreadRepository::listFavoritedByUser(
     std::string sql = std::string(kListSelect) +
         "FROM threads t JOIN favorites f ON f.thread_id=t.id "
         "WHERE f.user_id=? AND t.is_deleted=0 "
-        "AND (f.created_at,f.id) < (?,?) "
-        "ORDER BY f.created_at DESC, f.id DESC LIMIT ?";
+        "AND (t.created_at,t.id) < (?,?) "
+        "ORDER BY t.created_at DESC, t.id DESC LIMIT ?";
     SqliteStmt s(db_, sql);
     s.bindInt64(1, userId)
      .bindInt64(2, c.createdAt)

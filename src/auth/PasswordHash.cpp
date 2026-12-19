@@ -22,7 +22,7 @@ std::string PasswordHash::generateSalt(){
     return toHex(salt,sizeof(salt));
 }   
 
-std::string PasswordHash::hashPassowrd(const std::string& password, const std::string& salt){
+std::string PasswordHash::hashPassword(const std::string& password, const std::string& salt){
     std::string input = salt + password;
     unsigned char hash[SHA256_DIGEST_LENGTH];
     SHA256(reinterpret_cast<const unsigned char*>(input.c_str()), input.size(), hash);
@@ -30,5 +30,5 @@ std::string PasswordHash::hashPassowrd(const std::string& password, const std::s
 }
 
 bool PasswordHash::verifyPassword(const std::string& password, const std::string& salt, const std::string& hash){
-    return hashPassowrd(password,salt) == hash;
+    return hashPassword(password,salt) == hash;
 }

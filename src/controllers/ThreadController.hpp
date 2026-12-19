@@ -21,6 +21,9 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         ADD_METHOD_TO(ThreadController::listMine,       "/api/threads/me",             drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::listLiked,      "/api/threads/me/likes",       drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::listFavorited,  "/api/threads/me/favorites",   drogon::Get,  "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listUserPostsPublic,    "/api/users/{1}/threads",   drogon::Get, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listUserLikesPublic,    "/api/users/{1}/likes",     drogon::Get, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::listUserFavoritesPublic,"/api/users/{1}/favorites", drogon::Get, "AuthFilter");
         ADD_METHOD_TO(ThreadController::detail,         "/api/threads/{1}",            drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::toggleLike,     "/api/threads/{1}/like",       drogon::Post, "AuthFilter");
         ADD_METHOD_TO(ThreadController::toggleFavorite, "/api/threads/{1}/favorite",   drogon::Post, "AuthFilter");
@@ -38,6 +41,9 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         void listMine(const drogon::HttpRequestPtr& req, CallBack&& callback);
         void listLiked(const drogon::HttpRequestPtr& req,CallBack&& callback);
         void listFavorited(const drogon::HttpRequestPtr& req, CallBack&& callback);
+        void listUserPostsPublic(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t targetUserId);
+        void listUserLikesPublic(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t targetUserId);
+        void listUserFavoritesPublic(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t targetUserId);
         void toggleLike(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void toggleFavorite(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void listReplies(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);

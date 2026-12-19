@@ -2,11 +2,26 @@
 #include "db/IDatabase.hpp"
 #include <drogon/HttpController.h>
 #include <drogon/HttpRequest.h>
+#include <drogon/HttpResponse.h>
+#include <drogon/HttpTypes.h>
 #include <functional>
-using Callback = std::function<void(const drogon::HttpRequestPtr&)>;
+using Callback = std::function<void(const drogon::HttpResponsePtr&)>;
 class UserController : public drogon::HttpController<UserController,false>{
     public:
+        METHOD_LIST_BEGIN
+        ADD_METHOD_TO(UserController::getUserDetail,    "/api/user/{1}",             drogon::Get, "AuthFilter");
+        ADD_METHOD_TO(UserController::getPublicUser,    "/api/users/{1}",            drogon::Get, "AuthFilter");
+        ADD_METHOD_TO(UserController::modifyPassword,   "/api/user/modify/password", drogon::Post,"AuthFilter");
+        ADD_METHOD_TO(UserController::modifyUserName,   "/api/user/modify/username", drogon::Post,"AuthFilter");
+        ADD_METHOD_TO(UserController::modifyBio,        "/api/user/modify/bio",      drogon::Post,"AuthFilter");
+        METHOD_LIST_END
         explicit UserController(IDatabase& db) : db_(db){}
+
+        void getUserDetail(const drogon::HttpRequestPtr& req,Callback&& callback,int64_t userId);
+        void getPublicUser(const drogon::HttpRequestPtr& req,Callback&& callback,int64_t userId);
+        void modifyPassword(const drogon::HttpRequestPtr& req,Callback&& callback);
+        void modifyUserName(const drogon::HttpRequestPtr& req,Callback&& callback);
+        void modifyBio(const drogon::HttpRequestPtr& req,Callback&& callback);
         
     private:
         IDatabase& db_;

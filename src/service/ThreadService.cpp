@@ -61,6 +61,14 @@ std::vector<ThreadItemDTO> ThreadService::listUserThreads(int64_t targetUserId,
     return buildDTOs(items, viewerId);
 }
 
+std::vector<ThreadItemDTO> ThreadService::listPublicUserThreads(
+    int64_t targetUserId, int64_t viewerId,
+    std::optional<Cursor> cursor, int limit) {
+    LOG_INFO << "查询用户公开帖子: targetUserId=" << targetUserId << ", viewerId=" << viewerId;
+    auto items = db_.threads().listPublicByUser(targetUserId, cursor.value_or(maxCursor()), limit);
+    return buildDTOs(items, viewerId);
+}
+
 std::vector<ThreadItemDTO> ThreadService::searchThreads(const std::string &keyword, int64_t viewerId, std::optional<Cursor> cursor, int limit){
     if (keyword.empty())
         throw std::invalid_argument("搜索关键词不能为空");
@@ -211,6 +219,9 @@ ThreadDetailDTO ThreadService::getThreadDetail(int64_t threadId, int64_t viewerI
         if (author && !author->username.empty()) {
             dto.authorName = author->username;
         }
+        if (author && author->role >= 2) {
+            dto.isAdminAuthor = true;
+        }
     }
 
     dto.canDelete = viewerId > 0 && (viewerRole >= 2 || thread.userId == viewerId);
@@ -304,11 +315,7 @@ std::vector<ReplyItemDTO> ThreadService::listReplies(int64_t threadId,
     return result;
 }
 
-int64_t ThreadService::createReply(int64_t userId,
-                                   int64_t threadId,
-                                   const std::string& content,
-                                   bool isAnonymous,
-                                   std::optional<int64_t> parentReplyId) {
+int64_t ThreadService::createReply(int64_t userId, int64_t threadId,  const std::string& content,  bool isAnonymous, std::optional<int64_t> parentReplyId) {
     if (userId <= 0) throw std::runtime_error("请先登录后再评论");
     auto threadOpt = db_.threads().findById(threadId);
     if (!threadOpt) throw std::runtime_error("帖子不存在或已被删除");
@@ -418,6 +425,9 @@ std::vector<ThreadItemDTO> ThreadService::buildDTOs(
             auto author = db_.users().findById(item.userId);
             if (author && !author->username.empty()) {
                 dto.authorName = author->username;
+            }
+            if (author && author->role >= 2) {
+                dto.isAdminAuthor = true;
             }
         }
 

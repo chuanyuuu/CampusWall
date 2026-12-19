@@ -41,6 +41,8 @@ class IThreadRepository {
 
         virtual std::vector<ThreadListItem> listByUser(int64_t userId,
                                                     Cursor c, int limit) = 0;
+        virtual std::vector<ThreadListItem> listPublicByUser(int64_t userId,
+                                                             Cursor c, int limit) = 0;
         virtual std::vector<ThreadListItem> listLikedByUser(int64_t userId,
                                                             Cursor c, int limit) = 0;
         virtual std::vector<ThreadListItem> listFavoritedByUser(int64_t userId,

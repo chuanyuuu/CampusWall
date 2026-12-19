@@ -19,6 +19,9 @@ export default {
     });
     const initial = computed(function () { return initialOf(displayName(session.value)); });
     const name = computed(function () { return displayName(session.value); });
+    const profileHref = computed(function () {
+      return session.value && session.value.user ? '#/user/' + session.value.user.userId : '#/';
+    });
 
     function toggleMenu() { menuOpen.value = !menuOpen.value; }
     function onDocumentClick(event) {
@@ -38,6 +41,7 @@ export default {
       initial: initial,
       isAuthPage: isAuthPage,
       loginHref: loginHref,
+      profileHref: profileHref,
       menuOpen: menuOpen,
       menuRef: menuRef,
       toggleMenu: toggleMenu,
@@ -71,6 +75,10 @@ export default {
                       <span>{{ roleLabel(session.user.role) }} · ID {{ session.user.userId }}</span>
                     </div>
                   </div>
+                  <a class="dropdown-item" :href="profileHref" role="menuitem">
+                    <UiIcon name="user" :size="18" />
+                    <span>我的主页</span>
+                  </a>
                   <a class="dropdown-item" href="#/me?tab=posts" role="menuitem">
                     <UiIcon name="edit" :size="18" />
                     <span>我的帖子</span>
@@ -82,6 +90,10 @@ export default {
                   <a class="dropdown-item" href="#/me?tab=favorites" role="menuitem">
                     <UiIcon name="bookmark" :size="18" />
                     <span>我的收藏</span>
+                  </a>
+                  <a class="dropdown-item" href="#/me?tab=settings" role="menuitem">
+                    <UiIcon name="settings" :size="18" />
+                    <span>账号设置</span>
                   </a>
                   <div class="dropdown-divider"></div>
                   <button class="dropdown-item dropdown-item--danger" type="button" role="menuitem" @click="handleLogout">
