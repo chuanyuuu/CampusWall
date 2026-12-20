@@ -45,6 +45,16 @@ export default {
     const favoriteBusy = ref(false);
     const showDeleteThread = ref(false);
 
+    /* 抖音式折叠：回复默认收起，点「展开 N 条回复」才显示 */
+    const expandedReplyIds = ref(new Set());
+
+    /* 底部悬浮评论输入条（B 站 / 抖音式，始终固定在底部） */
+    function onDockKeydown(event) {
+      if (event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      submitReply();
+    }
+
     const forumName = computed(function () {
       if (!thread.value) return '';
       const found = forums.value.find(function (forum) {
@@ -77,6 +87,64 @@ export default {
       const id = Number(thread.value.authorId || 0);
       return id > 0 ? '#/user/' + id : '';
     });
+
+    const replyThreads = computed(function () {
+      const list = Array.isArray(replies.value) ? replies.value : [];
+      const byId = new Map();
+      list.forEach(function (item) { byId.set(Number(item.id), item); });
+      function rootOf(item) {
+        let current = item;
+        let guard = 0;
+        while (current && current.parentReplyId && guard < 100) {
+          const parent = byId.get(Number(current.parentReplyId));
+          if (!parent) break;
+          current = parent;
+          guard++;
+        }
+        return current;
+      }
+      const groups = new Map();
+      list.forEach(function (item) {
+        const root = rootOf(item);
+        const key = Number(root.id);
+        let group = groups.get(key);
+        if (!group) {
+          group = { root: root, replies: [] };
+          groups.set(key, group);
+        }
+        if (root !== item) group.replies.push(item);
+      });
+      return Array.from(groups.values());
+    });
+
+    function toggleReplies(replyId) {
+      const id = Number(replyId);
+      const next = new Set(expandedReplyIds.value);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      expandedReplyIds.value = next;
+    }
+
+    function isRepliesExpanded(replyId) {
+      return expandedReplyIds.value.has(Number(replyId));
+    }
+
+    function expandThreadForReply(replyId) {
+      const list = Array.isArray(replies.value) ? replies.value : [];
+      const byId = new Map();
+      list.forEach(function (item) { byId.set(Number(item.id), item); });
+      let current = byId.get(Number(replyId));
+      let guard = 0;
+      while (current && current.parentReplyId && guard < 100) {
+        const parent = byId.get(Number(current.parentReplyId));
+        if (!parent) break;
+        current = parent;
+        guard++;
+      }
+      if (!current) return;
+      const next = new Set(expandedReplyIds.value);
+      next.add(Number(current.id));
+      expandedReplyIds.value = next;
+    }
 
     function replyAuthorHref(reply) {
       if (!reply || reply.isAnonymous) return '';
@@ -217,6 +285,10 @@ export default {
       }
       replyParent.value = reply;
       replyError.value = '';
+      window.requestAnimationFrame(function () {
+        const input = document.querySelector('.comment-dock-input');
+        if (input) input.focus();
+      });
     }
 
     function cancelReply() {
@@ -242,16 +314,18 @@ export default {
       }
 
       replySubmitting.value = true;
+      const parentReply = replyParent.value;
       try {
         await createReply(threadId.value, {
           content: content,
           isAnonymous: !!replyForm.isAnonymous,
-          parentReplyId: replyParent.value ? replyParent.value.id : null
+          parentReplyId: parentReply ? parentReply.id : null
         });
         showToast('评论成功', 'success');
         replyForm.content = '';
         replyParent.value = null;
         await Promise.all([loadThread(), loadReplies(true)]);
+        if (parentReply) expandThreadForReply(parentReply.id);
       } catch (requestError) {
         if (requestError && requestError.status === 401) {
           showToast('登录已过期，请重新登录', 'info');
@@ -300,6 +374,10 @@ export default {
       replyError: replyError,
       replyParent: replyParent,
       replySubmitting: replySubmitting,
+      replyThreads: replyThreads,
+      onDockKeydown: onDockKeydown,
+      toggleReplies: toggleReplies,
+      isRepliesExpanded: isRepliesExpanded,
       likeBusy: likeBusy,
       favoriteBusy: favoriteBusy,
       canDelete: canDelete,
@@ -328,7 +406,7 @@ export default {
     };
   },
   template: `
-    <div class="page-shell">
+    <div class="page-shell thread-page">
       <div class="layout">
         <SideBar />
         <main class="center-column">
@@ -417,33 +495,6 @@ export default {
               </div>
             </div>
 
-            <section class="reply-composer card">
-              <template v-if="session">
-                <div v-if="replyParent" class="reply-target">
-                  <span>回复 <strong>{{ replyParent.authorName || '匿名同学' }}</strong></span>
-                  <button class="text-btn" type="button" @click="cancelReply">取消</button>
-                </div>
-                <textarea v-model="replyForm.content" class="textarea" rows="3" maxlength="2000" placeholder="写下你的评论……" @input="replyError = ''"></textarea>
-                <div class="reply-composer-foot">
-                  <label class="remember-row">
-                    <input v-model="replyForm.isAnonymous" type="checkbox" />
-                    <span class="checkbox-ui" aria-hidden="true"></span>
-                    <span>匿名评论</span>
-                  </label>
-                  <span v-if="replyError" class="field-error">{{ replyError }}</span>
-                  <span class="char-counter">{{ replyForm.content.length }}/2000</span>
-                  <button class="btn btn-primary" type="button" :disabled="replySubmitting" @click="submitReply">
-                    <span v-if="replySubmitting" class="spinner" aria-hidden="true"></span>
-                    <span>{{ replySubmitting ? '发送中...' : '发表评论' }}</span>
-                  </button>
-                </div>
-              </template>
-              <div v-else class="login-prompt">
-                <p>登录后参与评论</p>
-                <a class="btn btn-primary" :href="loginHref">去登录</a>
-              </div>
-            </section>
-
             <div v-if="repliesLoading" class="reply-list" aria-hidden="true">
               <div v-for="n in 2" :key="n" class="reply-card skeleton-card">
                 <span class="skeleton reply-avatar"></span>
@@ -463,22 +514,56 @@ export default {
 
             <template v-else-if="replies.length">
               <div class="reply-list">
-              <article v-for="(reply, index) in replies" :key="reply.id" class="reply-card" :style="{ '--i': index }">
-                <a v-if="replyAuthorHref(reply)" class="reply-avatar-link" :href="replyAuthorHref(reply)" :aria-label="'查看 ' + (reply.authorName || '用户') + ' 的主页'">
-                  <span class="reply-avatar" :class="'tone-' + avatarTone(reply.authorName || reply.id)">{{ initialOf(reply.authorName || '匿') }}</span>
+              <article v-for="(threadItem, index) in replyThreads" :key="threadItem.root.id" class="reply-card reply-card--root" :style="{ '--i': index }">
+                <a v-if="replyAuthorHref(threadItem.root)" class="reply-avatar-link" :href="replyAuthorHref(threadItem.root)" :aria-label="'查看 ' + (threadItem.root.authorName || '用户') + ' 的主页'">
+                  <span class="reply-avatar" :class="'tone-' + avatarTone(threadItem.root.authorName || threadItem.root.id)">{{ initialOf(threadItem.root.authorName || '匿') }}</span>
                 </a>
-                <span v-else class="reply-avatar" :class="'tone-' + avatarTone(reply.authorName || reply.id)">{{ initialOf(reply.authorName || '匿') }}</span>
+                <span v-else class="reply-avatar" :class="'tone-' + avatarTone(threadItem.root.authorName || threadItem.root.id)">{{ initialOf(threadItem.root.authorName || '匿') }}</span>
                 <div class="reply-body">
                   <div class="reply-meta">
-                    <a v-if="replyAuthorHref(reply)" class="reply-author-link" :href="replyAuthorHref(reply)"><strong>{{ reply.authorName || '匿名同学' }}</strong></a>
-                    <strong v-else>{{ reply.authorName || '匿名同学' }}</strong>
-                    <span v-if="reply.isAnonymous" class="badge">匿名</span>
-                    <span v-if="reply.parentReplyId" class="reply-parent-tag">{{ parentLabel(reply) }}</span>
-                    <span class="reply-time">· {{ timeAgo(reply.createdAt) }}</span>
+                    <a v-if="replyAuthorHref(threadItem.root)" class="reply-author-link" :href="replyAuthorHref(threadItem.root)"><strong>{{ threadItem.root.authorName || '匿名同学' }}</strong></a>
+                    <strong v-else>{{ threadItem.root.authorName || '匿名同学' }}</strong>
+                    <span v-if="threadItem.root.isAnonymous" class="badge">匿名</span>
+                    <span v-if="threadItem.root.parentReplyId" class="reply-parent-tag">{{ parentLabel(threadItem.root) }}</span>
+                    <span class="reply-time">· {{ timeAgo(threadItem.root.createdAt) }}</span>
                   </div>
-                  <p class="reply-content">{{ reply.content }}</p>
+                  <p class="reply-content">{{ threadItem.root.content }}</p>
                   <div class="reply-actions">
-                    <button class="text-btn" type="button" @click="startReply(reply)">回复</button>
+                    <button class="text-btn" type="button" @click="startReply(threadItem.root)">回复</button>
+                  </div>
+
+                  <div v-if="threadItem.replies.length" class="reply-fold">
+                    <button v-if="!isRepliesExpanded(threadItem.root.id)" class="reply-expand-btn" type="button" :aria-expanded="false" @click="toggleReplies(threadItem.root.id)">
+                      <span>展开 {{ threadItem.replies.length }} 条回复</span>
+                      <UiIcon name="chevronDown" :size="14" />
+                    </button>
+                    <template v-else>
+                      <div class="reply-children">
+                        <div v-for="child in threadItem.replies" :key="child.id" class="reply-child">
+                          <a v-if="replyAuthorHref(child)" class="reply-avatar-link" :href="replyAuthorHref(child)" :aria-label="'查看 ' + (child.authorName || '用户') + ' 的主页'">
+                            <span class="reply-avatar reply-avatar--sm" :class="'tone-' + avatarTone(child.authorName || child.id)">{{ initialOf(child.authorName || '匿') }}</span>
+                          </a>
+                          <span v-else class="reply-avatar reply-avatar--sm" :class="'tone-' + avatarTone(child.authorName || child.id)">{{ initialOf(child.authorName || '匿') }}</span>
+                          <div class="reply-body">
+                            <div class="reply-meta">
+                              <a v-if="replyAuthorHref(child)" class="reply-author-link" :href="replyAuthorHref(child)"><strong>{{ child.authorName || '匿名同学' }}</strong></a>
+                              <strong v-else>{{ child.authorName || '匿名同学' }}</strong>
+                              <span v-if="child.isAnonymous" class="badge">匿名</span>
+                              <span v-if="child.parentReplyId && Number(child.parentReplyId) !== Number(threadItem.root.id)" class="reply-parent-tag">{{ parentLabel(child) }}</span>
+                              <span class="reply-time">· {{ timeAgo(child.createdAt) }}</span>
+                            </div>
+                            <p class="reply-content">{{ child.content }}</p>
+                            <div class="reply-actions">
+                              <button class="text-btn" type="button" @click="startReply(child)">回复</button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <button class="reply-collapse-btn" type="button" :aria-expanded="true" @click="toggleReplies(threadItem.root.id)">
+                        <span>收起</span>
+                        <UiIcon name="chevronDown" :size="14" />
+                      </button>
+                    </template>
                   </div>
                 </div>
               </article>
@@ -496,6 +581,31 @@ export default {
               <p class="state-text">来抢占第一条评论吧。</p>
             </div>
           </section>
+
+          <div class="comment-dock" role="region" aria-label="发表评论">
+              <template v-if="session">
+                <div v-if="replyParent" class="comment-dock-target">
+                  <span>回复 <strong>{{ replyParent.authorName || '匿名同学' }}</strong></span>
+                  <button class="text-btn" type="button" @click="cancelReply">取消</button>
+                </div>
+                <div class="comment-dock-row">
+                  <input v-model="replyForm.content" class="comment-dock-input" type="text" maxlength="2000" placeholder="写下你的评论……" aria-label="评论内容" @input="replyError = ''" @keydown.enter="onDockKeydown" />
+                  <label class="comment-dock-anon">
+                    <input v-model="replyForm.isAnonymous" type="checkbox" />
+                    <span>匿名</span>
+                  </label>
+                  <button class="btn btn-primary comment-dock-send" type="button" :disabled="replySubmitting" @click="submitReply">
+                    <span v-if="replySubmitting" class="spinner" aria-hidden="true"></span>
+                    <span>{{ replySubmitting ? '发送中' : '发送' }}</span>
+                  </button>
+                </div>
+                <p v-if="replyError" class="field-error comment-dock-error">{{ replyError }}</p>
+              </template>
+              <div v-else class="comment-dock-row comment-dock-guest">
+                <span class="comment-dock-guest-text">登录后参与评论</span>
+                <a class="btn btn-primary comment-dock-send" :href="loginHref">去登录</a>
+              </div>
+          </div>
         </template>
         </main>
         <RightSidebar />

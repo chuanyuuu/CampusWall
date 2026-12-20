@@ -1,0 +1,305 @@
+/* ============================================================
+ * 简洁论坛皮肤（参考 Discourse / Flarum 社区）
+ * 原则：纯白底、细分隔线、信息优先；
+ *       去掉毛玻璃 / 渐变 / 投影 / 动效堆料，只保留单一蓝色点缀。
+ * 加载在 polish.css / effects.css / profile.css 之后、responsive.css 之前。
+ * 登录页 /auth 的视觉不受影响。
+ * ============================================================ */
+
+body { background: #fff; }
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.brand { gap: 8px; }
+.brand .brand-mark { box-shadow: none; background: transparent; }
+body .login-circle {
+  width: auto;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--blue);
+  box-shadow: none;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+body .login-circle:hover { background: var(--blue-hover); transform: none; filter: none; box-shadow: none; }
+.user-chip:hover { background: var(--soft); }
+.user-dropdown {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 20, 25, .12);
+}
+
+/* ---------- 左侧导航：纯文字列表 ---------- */
+.left-sidebar { padding: 14px 12px 24px; }
+.x-nav { gap: 1px; }
+.x-nav-item {
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #30363d;
+}
+.x-nav-item .ui-icon { width: 17px; height: 17px; color: #8b95a1; }
+.x-nav-item:hover { background: #f3f5f7; }
+.x-nav-item.active { background: #edf0f3; font-weight: 700; color: var(--ink); }
+.x-nav-item.active .ui-icon { color: var(--ink); }
+.x-nav-item.active .ui-icon svg { stroke-width: 2; }
+.x-account { border-radius: 8px; padding: 8px 10px; }
+.x-side-note { padding: 8px 10px; font-size: 12px; }
+
+/* ---------- 首页 Tab：细下划线 ---------- */
+.feed-tabs {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.feed-tab { padding: 11px 8px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.feed-tab .ui-icon { display: none; }
+.feed-tab:hover { background: transparent; color: var(--ink); }
+.feed-tab.active { color: var(--ink); font-weight: 700; }
+.feed-tab.active::after {
+  left: 50%;
+  right: auto;
+  width: 28px;
+  height: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* ---------- 吸顶头部 / 搜索头 ---------- */
+.detail-topbar, .search-header {
+  background: #fff;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+.detail-topbar .ghost-btn { border-radius: 8px; padding: 6px 8px; }
+.search-header .search-box {
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- 按钮：扁平化 ---------- */
+.btn { border-radius: 8px; font-weight: 600; }
+.btn-primary { background: var(--blue); box-shadow: none; }
+.btn-primary:hover:not(:disabled) { background: var(--blue-hover); box-shadow: none; transform: none; filter: none; }
+.btn-danger { background: var(--danger); box-shadow: none; }
+.btn-danger:hover:not(:disabled) { background: #d91824; box-shadow: none; transform: none; filter: none; }
+.ghost-btn { border-radius: 8px; }
+.text-btn { border-radius: 6px; }
+.compose-fab { background: var(--blue); box-shadow: 0 2px 8px rgba(15, 20, 25, .2); }
+.compose-fab:hover {
+  background: var(--blue-hover);
+  transform: none;
+  filter: none;
+  box-shadow: 0 2px 8px rgba(15, 20, 25, .2);
+}
+
+/* ---------- 右侧栏：去卡片化 ---------- */
+.right-sidebar { padding: 14px 16px 24px; }
+.x-search-wrap { margin-bottom: 16px; }
+.x-search-wrap .search-box { border-radius: 8px; background: #fff; border: 1px solid var(--line-strong); }
+.x-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 22px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.x-card-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  color: var(--muted);
+}
+.x-card-icon { width: auto; height: auto; background: transparent; box-shadow: none; color: var(--muted); border-radius: 0; }
+.x-card-icon .ui-icon { width: 13px; height: 13px; }
+.x-trend-list .x-trend-row { gap: 8px; padding: 5px 0; border-radius: 0; }
+.x-trend-list .x-trend-row:hover { background: transparent; }
+.x-trend-rank { display: none; }
+.x-trend-avatar { width: 10px; height: 10px; border-radius: 3px; font-size: 0; color: transparent; overflow: hidden; }
+.x-trend-main { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.x-trend-name { font-size: 13.5px; font-weight: 600; }
+.x-trend-desc { font-size: 12px; }
+.x-notice-list { gap: 5px; font-size: 12.5px; line-height: 1.6; }
+.notice-icon { display: none; }
+.x-footer { padding: 0; font-size: 12px; }
+
+/* ---------- 帖子列表：标题优先，元信息放下面 ---------- */
+.post-list > .post-row { animation: none; }
+.post-row { padding: 14px 16px; gap: 12px; align-items: flex-start; }
+.post-avatar { width: 34px; height: 34px; font-size: 13px; box-shadow: none; transition: none; }
+.post-row:hover .post-avatar { transform: none; }
+.post-main { display: flex; flex-direction: column; }
+.post-head { margin-top: 0; font-size: 12.5px; gap: 4px 6px; }
+.post-body-link { display: block; min-width: 0; color: inherit; text-decoration: none; }
+.post-title { margin-top: 2px; font-size: 16.5px; font-weight: 700; line-height: 1.4; }
+.post-text { margin-top: 3px; font-size: 13.5px; line-height: 1.6; color: var(--muted); -webkit-line-clamp: 2; }
+.post-media { border-radius: 8px; max-height: 240px; margin-top: 8px; box-shadow: none; }
+.post-media img { max-height: 240px; }
+.post-actions { margin-top: 6px; max-width: none; justify-content: flex-start; gap: 18px; font-size: 12.5px; }
+.post-action { padding: 2px 0; margin-left: 0; border-radius: 0; gap: 4px; }
+.post-action .ui-icon { width: 15px; height: 15px; }
+.post-head .post-tag { padding: 0; border-radius: 0; background: transparent; font-size: 12px; }
+.post-head .post-tag--forum { background: transparent; color: var(--blue-700); }
+.post-head .post-author { font-weight: 600; }
+.post-head .post-time { font-size: 12.5px; }
+
+/* ---------- 欢迎条 / 版块广场介绍：平实小提示 ---------- */
+.guest-banner {
+  margin: 12px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbfc;
+  font-size: 13px;
+  gap: 10px;
+}
+.guest-banner-icon { display: none; }
+.guest-banner-text strong { font-size: 13.5px; font-weight: 700; }
+.guest-banner-text span { font-size: 12.5px; color: var(--muted); }
+.forums-intro {
+  margin: 12px 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fafbfc;
+  gap: 10px;
+}
+.forums-intro-icon { display: none; }
+.forums-intro h2 { font-size: 14px; font-weight: 700; }
+.forums-intro p { font-size: 12.5px; }
+
+/* ---------- 版块列表：Discourse 分类式小色块 ---------- */
+.forum-card { padding: 12px 16px; gap: 10px; }
+.forum-card-link { gap: 10px; align-items: center; }
+.forum-card .forum-avatar { width: 12px; height: 12px; border-radius: 3px; font-size: 0; overflow: hidden; color: transparent; align-self: flex-start; margin-top: 5px; }
+.forum-name { font-size: 14.5px; font-weight: 600; }
+.forum-desc { font-size: 12.5px; color: var(--muted); }
+.forum-arrow { width: 20px; height: 20px; color: #b0b8c0; }
+.forum-card:hover .forum-arrow { transform: none; background: transparent; }
+.forum-card--rich .forum-avatar { box-shadow: none; transition: none; }
+.forum-card--rich:hover .forum-avatar { transform: none; }
+
+/* ---------- 版块详情：去掉 Banner 光晕 ---------- */
+.forum-banner { display: none; }
+.forum-hero { padding: 0 16px 12px; }
+.forum-hero-body { margin-top: 0; padding: 16px 0 4px; align-items: center; gap: 12px; }
+.forum-hero-avatar { width: 44px; height: 44px; border: 0; border-radius: 10px; font-size: 18px; box-shadow: none; }
+.forum-hero-title { font-size: 20px; font-weight: 700; }
+.forum-hero-desc { font-size: 13px; color: var(--muted); }
+
+/* ---------- 帖子详情与评论 ---------- */
+.thread-detail-card { padding: 16px 16px 0; }
+.thread-avatar, .reply-avatar { box-shadow: none; }
+.thread-detail-title { margin-top: 12px; font-size: 22px; font-weight: 700; }
+.thread-content { font-size: 15.5px; line-height: 1.7; }
+.thread-detail-sub .forum-link { padding: 0; background: transparent; font-size: 12.5px; font-weight: 500; color: var(--blue-700); }
+.thread-detail-sub .forum-link:hover { background: transparent; }
+.attachment-image { border-radius: 8px; }
+.attachment-file { border-radius: 8px; }
+.action-btn { border-radius: 8px; }
+.action-btn:hover:not(:disabled) { background: var(--soft); color: var(--ink); }
+.thread-actions .action-btn { min-width: 0; padding: 8px 12px; }
+.thread-actions .action-btn.active { background: transparent; }
+.replies-section > .reply-composer {
+  margin: 12px 16px 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+.replies-section > .reply-composer .textarea { border-radius: 6px; }
+.reply-card { animation: none; }
+.reply-card:hover { background: #fbfbfc; }
+.reply-composer .textarea { border-radius: 6px; }
+
+/* ---------- 发帖 / 搜索 / 空态 ---------- */
+.compose-card {
+  margin: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.compose-form .select, .compose-form .input, .compose-form .textarea { border-radius: 6px; }
+.compose-guest-note { border: 1px solid var(--line); border-radius: 8px; background: #fafbfc; }
+.compose-guest-icon { display: none; }
+.state-icon { width: 46px; height: 46px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--muted); }
+.error-state .state-icon { background: transparent; color: var(--danger); }
+.state-title { font-size: 16px; font-weight: 700; }
+.state-text { font-size: 13px; }
+.search-chip { border-radius: 6px; }
+
+/* ---------- 弹窗 / 提示 ---------- */
+.modal-layer { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(15, 20, 25, .38); }
+.modal-panel {
+  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 16px 48px rgba(15, 20, 25, .22);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.modal-icon { background: var(--soft); border: 0; box-shadow: none; border-radius: 8px; }
+.modal-form .input, .modal-form .textarea { background: #fff; border-color: var(--line-strong); border-radius: 6px; }
+.modal-permission { border-radius: 8px; background: #fafbfc; }
+.delete-forum-warning { border-radius: 8px; }
+.toast { border-radius: 6px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- 管理员角标：去金色渐变 ---------- */
+.admin-badge {
+  height: 20px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff4e0;
+  box-shadow: none;
+  color: #8a5300;
+  font-weight: 600;
+}
+.admin-badge--detail { height: 21px; box-shadow: none; }
+.admin-pill { border-radius: 4px; }
+
+/* ---------- 个人主页 / 账号设置：与整体一致 ---------- */
+.user-cover { height: 56px; background: #eef3f7; }
+.user-cover::before, .user-cover::after { display: none; }
+.user-hero-avatar { width: 60px; height: 60px; margin-top: -22px; border-width: 3px; font-size: 22px; box-shadow: none; }
+.user-hero-name h1 { font-size: 19px; font-weight: 700; }
+.user-hero-bio { font-size: 13.5px; }
+.settings-profile {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: none;
+}
+.settings-avatar { box-shadow: none; width: 52px; height: 52px; font-size: 20px; }
+.settings-card { border-radius: 10px; box-shadow: none; }
+.settings-form .input, .settings-form .textarea { border-radius: 6px; }

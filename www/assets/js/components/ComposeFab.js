@@ -5,7 +5,7 @@ export default {
   name: 'ComposeFab',
   setup: function () {
     const hidden = computed(function () {
-      return route.path === '/new' || route.path === '/auth';
+      return route.path === '/new' || route.path === '/auth' || route.path.indexOf('/thread/') === 0;
     });
     return { hidden: hidden };
   },

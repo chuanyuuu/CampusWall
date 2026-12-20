@@ -433,6 +433,44 @@ a.post-row:active { background: #eff3f4; }
 }
 .reply-actions { display: flex; justify-content: flex-end; }
 
+/* ---------- 评论回复折叠（抖音式） ---------- */
+.reply-fold { margin-top: 2px; }
+.reply-expand-btn,
+.reply-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 2px -6px;
+  padding: 4px 8px 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color .15s ease, background .15s ease;
+}
+.reply-expand-btn:hover,
+.reply-collapse-btn:hover { color: var(--blue-700); background: var(--blue-soft); }
+.reply-expand-btn .ui-icon,
+.reply-collapse-btn .ui-icon { transition: transform .2s ease; }
+.reply-collapse-btn .ui-icon { transform: rotate(180deg); }
+.reply-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.reply-child { display: flex; gap: 8px; padding: 6px 0; }
+.reply-avatar--sm { width: 26px; height: 26px; font-size: 11px; }
+.reply-child .reply-meta { font-size: 12.5px; }
+.reply-child .reply-content { font-size: 14px; margin: 2px 0; }
+.reply-child .reply-actions .text-btn { font-size: 12.5px; }
+
 /* ---------- 表单控件 ---------- */
 .form-field { display: flex; flex-direction: column; gap: 6px; }
 .form-field > label,
@@ -609,4 +647,66 @@ a.post-row:active { background: #eff3f4; }
   background: linear-gradient(90deg, #eff3f4 25%, #f7f9f9 37%, #eff3f4 63%);
   background-size: 400% 100%;
   animation: shimmer 1.35s ease infinite;
+}
+
+/* ---------- 评论悬浮输入条（固定在底部，B 站 / 抖音式，毛玻璃圆角） ---------- */
+.thread-page .center-column { padding-bottom: 104px; }
+.comment-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 44;
+  width: min(600px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: 0 10px 30px rgba(15, 20, 25, .16), inset 0 1px 0 rgba(255, 255, 255, .85);
+}
+.comment-dock:not(:has(.comment-dock-target, .comment-dock-error)) { border-radius: 9999px; }
+.comment-dock-row { display: flex; align-items: center; gap: 8px; }
+.comment-dock-input {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(15, 20, 25, .08);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, .56);
+  color: var(--ink);
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.comment-dock-input:focus {
+  border-color: rgba(29, 155, 240, .55);
+  box-shadow: 0 0 0 3px rgba(29, 155, 240, .14);
+  background: rgba(255, 255, 255, .88);
+}
+.comment-dock-input::placeholder { color: #8b98a5; }
+.comment-dock-anon { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 0 2px; font-size: 12.5px; color: var(--muted); white-space: nowrap; cursor: pointer; }
+.comment-dock-anon input { margin: 0; accent-color: var(--blue); }
+.comment-dock .comment-dock-send { flex: none; height: 38px; padding: 0 18px; border-radius: 9999px; box-shadow: 0 6px 14px -6px rgba(29, 155, 240, .65); }
+.comment-dock-target { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 6px; font-size: 12.5px; color: var(--muted); }
+.comment-dock-target strong { color: var(--ink); font-weight: 600; }
+.comment-dock-error { margin: 0; padding: 0 6px; }
+.comment-dock-guest { justify-content: space-between; }
+.comment-dock-guest-text { flex: 1; padding-left: 4px; color: var(--muted); font-size: 13.5px; }
+
+@media (max-width: 820px) {
+  .comment-dock {
+    bottom: calc(63px + env(safe-area-inset-bottom));
+    width: calc(100vw - 20px);
+    padding: 6px 8px 6px 12px;
+    border-radius: 24px;
+  }
+  .comment-dock:not(:has(.comment-dock-target, .comment-dock-error)) { border-radius: 9999px; }
+  .comment-dock .comment-dock-send { padding: 0 14px; }
+  .thread-page .center-column { padding-bottom: 156px; }
 }
