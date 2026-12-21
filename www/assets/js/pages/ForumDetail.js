@@ -1,4 +1,4 @@
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { appState } from '../core/store.js';
 import { initialOf, avatarTone } from '../core/utils.js';
 import { listForums } from '../services/forums.js';
@@ -41,6 +41,55 @@ export default {
     let cursor = null;
     let requestSeq = 0;
 
+    /* 新帖提示条：定时看一眼本版块最新列表，有新帖就在顶部提示 */
+    const newHintCount = ref(0);
+    let hintTimer = 0;
+    let hintChecking = false;
+    let hintLastCheck = 0;
+    const showNewHint = computed(function () {
+      return newHintCount.value > 0 && !threadsLoading.value;
+    });
+    const newHintText = computed(function () {
+      const n = newHintCount.value;
+      return (n >= 5 ? '有多条新帖' : '有 ' + n + ' 条新帖') + '，点击刷新';
+    });
+    function isNewerThread(item, base) {
+      const aTime = Number(item.createdAt) || 0;
+      const bTime = Number(base.createdAt) || 0;
+      if (aTime !== bTime) return aTime > bTime;
+      return (Number(item.id) || 0) > (Number(base.id) || 0);
+    }
+    async function checkNewThreads() {
+      if (hintChecking || document.hidden) return;
+      if (threadsLoading.value || loadingMore.value) return;
+      const now = Date.now();
+      if (now - hintLastCheck < 5000) return;
+      hintChecking = true;
+      hintLastCheck = now;
+      try {
+        const latest = await listThreads({ forumId: forumId.value, limit: 5 });
+        const top = threads.value.length ? threads.value[0] : null;
+        const known = new Set(threads.value.map(function (item) { return Number(item.id); }));
+        const fresh = latest.filter(function (item) {
+          if (known.has(Number(item.id))) return false;
+          return !top || isNewerThread(item, top);
+        });
+        newHintCount.value = fresh.length;
+      } catch (error) {
+        /* 网络抖动时静默忽略 */
+      } finally {
+        hintChecking = false;
+      }
+    }
+    function onVisibilityChange() {
+      if (!document.hidden) checkNewThreads();
+    }
+    function refreshNewThreads() {
+      newHintCount.value = 0;
+      loadThreads(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     async function loadForum() {
       const list = await listForums();
       const found = list.find(function (item) { return String(item.id) === String(forumId.value); });
@@ -76,7 +125,7 @@ export default {
           cursor: isReset ? null : cursor
         });
         if (seq !== requestSeq) return;
-        if (isReset) threads.value = items; else threads.value = threads.value.concat(items);
+        if (isReset) { threads.value = items; newHintCount.value = 0; } else threads.value = threads.value.concat(items);
         hasMore.value = items.length === limit;
         if (items.length) {
           const last = items[items.length - 1];
@@ -117,7 +166,15 @@ export default {
       }
     }
 
-    onMounted(load);
+    onMounted(function () {
+      load();
+      hintTimer = window.setInterval(checkNewThreads, 25000);
+      document.addEventListener('visibilitychange', onVisibilityChange);
+    });
+    onBeforeUnmount(function () {
+      window.clearInterval(hintTimer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    });
 
     return {
       forum: forum,
@@ -135,7 +192,10 @@ export default {
       load: load,
       loadThreads: loadThreads,
       initialOf: initialOf,
-      avatarTone: avatarTone
+      avatarTone: avatarTone,
+      showNewHint: showNewHint,
+      newHintText: newHintText,
+      refreshNewThreads: refreshNewThreads
     };
   },
   template: `
@@ -157,6 +217,13 @@ export default {
             </button>
           </div>
         </div>
+
+        <transition name="newhint">
+          <button v-if="showNewHint" class="new-threads-hint" type="button" @click="refreshNewThreads">
+            <span>{{ newHintText }}</span>
+            <UiIcon name="chevronDown" :size="14" />
+          </button>
+        </transition>
 
         <div v-if="loading" class="state-card">
           <span class="state-icon"><UiIcon name="clock" :size="28" /></span>

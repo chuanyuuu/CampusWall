@@ -1,6 +1,7 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { appState, handleLogout } from '../core/store.js';
 import { route } from '../core/router.js';
+import { currentTheme, toggleTheme } from '../core/theme.js';
 import { initialOf, displayName, roleLabel, avatarTone } from '../core/utils.js';
 
 export default {
@@ -10,6 +11,7 @@ export default {
     const menuRef = ref(null);
     const session = computed(function () { return appState.session; });
     const isAuthPage = computed(function () { return route.path === '/auth'; });
+    const isDark = computed(function () { return currentTheme.value === 'dark'; });
     const loginHref = computed(function () {
       const path = route.path;
       if (!path || path === '/' || path === '/auth') return '#/auth';
@@ -40,6 +42,8 @@ export default {
       name: name,
       initial: initial,
       isAuthPage: isAuthPage,
+      isDark: isDark,
+      toggleTheme: toggleTheme,
       loginHref: loginHref,
       profileHref: profileHref,
       menuOpen: menuOpen,
@@ -58,6 +62,9 @@ export default {
           <span class="brand-title">南浔高级中学校园墙</span>
         </a>
         <div class="topbar-actions">
+          <button class="theme-toggle" type="button" :aria-label="isDark ? '切换到浅色模式' : '切换到深色模式'" :title="isDark ? '切换到浅色模式' : '切换到深色模式'" @click="toggleTheme">
+            <UiIcon :name="isDark ? 'sun' : 'moon'" :size="18" />
+          </button>
           <a v-if="isAuthPage" class="ghost-pill" href="#/">返回论坛</a>
           <template v-else>
             <div v-if="session" class="user-menu" ref="menuRef">

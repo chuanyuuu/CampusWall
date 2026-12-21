@@ -43,6 +43,7 @@ const App = {
         <component :is="currentView" :key="viewKey" :route="route" />
       </transition>
       <ComposeFab />
+      <BackToTop />
       <MobileNav />
       <ToastStack />
     </div>

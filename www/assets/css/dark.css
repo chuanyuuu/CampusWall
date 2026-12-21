@@ -1,0 +1,199 @@
+/* ============================================================
+ * 深色主题（html[data-theme="dark"]）
+ * 只覆盖颜色/阴影，不动布局；最后加载、优先级最高。
+ * ============================================================ */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e6edf3;
+  --muted: #8b98a5;
+  --line: #232c36;
+  --line-strong: #36414f;
+  --soft: #161d25;
+  --hover: #1a222c;
+  --white: #0f1419;
+  --blue: #3ba7f0;
+  --blue-hover: #58b6f4;
+  --blue-700: #7cc4f5;
+  --blue-soft: rgba(59, 167, 240, .16);
+  --danger: #f0616c;
+  --success: #2fbf82;
+  background: #0f1419;
+}
+
+html[data-theme="dark"] body { background: #0f1419; color: var(--ink); }
+
+/* ---------- 基础表面 ---------- */
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .feed-tabs,
+html[data-theme="dark"] .detail-topbar,
+html[data-theme="dark"] .search-header,
+html[data-theme="dark"] .center-column,
+html[data-theme="dark"] .thread-detail-card,
+html[data-theme="dark"] .forum-hero,
+html[data-theme="dark"] .forum-card,
+html[data-theme="dark"] .reply-card,
+html[data-theme="dark"] .tab-nav,
+html[data-theme="dark"] .user-hero { background: #0f1419; }
+
+html[data-theme="dark"] .topbar,
+html[data-theme="dark"] .feed-tabs,
+html[data-theme="dark"] .detail-topbar,
+html[data-theme="dark"] .search-header { border-bottom-color: var(--line); }
+
+html[data-theme="dark"] body .topbar--auth {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] a.post-row:hover,
+html[data-theme="dark"] .post-row:hover,
+html[data-theme="dark"] .reply-card:hover,
+html[data-theme="dark"] .forum-card:hover { background: #141b23; }
+html[data-theme="dark"] a.post-row:active { background: #18212b; }
+
+html[data-theme="dark"] .x-nav-item { color: #c6d0da; }
+html[data-theme="dark"] .x-nav-item:hover { background: var(--hover); }
+html[data-theme="dark"] .x-nav-item.active { background: #1c2530; color: #fff; }
+html[data-theme="dark"] .user-chip:hover,
+html[data-theme="dark"] .x-account:hover { background: var(--hover); }
+
+/* ---------- 浮层 / 卡片 ---------- */
+html[data-theme="dark"] .user-dropdown { background: #161d25; border-color: var(--line); }
+html[data-theme="dark"] .modal-panel { background: #161d25; }
+html[data-theme="dark"] .compose-card,
+html[data-theme="dark"] .settings-profile,
+html[data-theme="dark"] .settings-card { background: #121920; }
+html[data-theme="dark"] .guest-banner,
+html[data-theme="dark"] .forums-intro,
+html[data-theme="dark"] .compose-guest-note,
+html[data-theme="dark"] .modal-permission { background: #141b23; }
+html[data-theme="dark"] .ghost-btn,
+html[data-theme="dark"] .search-chip,
+html[data-theme="dark"] .icon-btn:hover { background: #121920; }
+html[data-theme="dark"] .ghost-btn:hover { background: var(--soft); }
+html[data-theme="dark"] .search-chip:hover { background: var(--blue-soft); }
+
+/* ---------- 输入框 ---------- */
+html[data-theme="dark"] .input,
+html[data-theme="dark"] .select,
+html[data-theme="dark"] .textarea,
+html[data-theme="dark"] .search-box,
+html[data-theme="dark"] .search-header .search-box,
+html[data-theme="dark"] .x-search-wrap .search-box,
+html[data-theme="dark"] .reply-composer .textarea,
+html[data-theme="dark"] .modal-form .input,
+html[data-theme="dark"] .modal-form .textarea,
+html[data-theme="dark"] .settings-form .input,
+html[data-theme="dark"] .settings-form .textarea {
+  background: #121a22;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+html[data-theme="dark"] .search-box:focus-within { background: #121a22; }
+html[data-theme="dark"] .input::placeholder,
+html[data-theme="dark"] .textarea::placeholder,
+html[data-theme="dark"] .search-box input::placeholder { color: #6b7785; }
+html[data-theme="dark"] .checkbox-ui { background: #121a22; }
+
+/* ---------- 评论悬浮条 / 回到顶部 ---------- */
+html[data-theme="dark"] .comment-dock {
+  background: rgba(20, 27, 36, .55);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+html[data-theme="dark"] .comment-dock-input {
+  background: rgba(255, 255, 255, .06);
+  border-color: rgba(255, 255, 255, .10);
+  color: var(--ink);
+}
+html[data-theme="dark"] .comment-dock-input:focus {
+  background: rgba(255, 255, 255, .10);
+  border-color: rgba(59, 167, 240, .6);
+}
+html[data-theme="dark"] .comment-dock-input::placeholder { color: #6b7785; }
+html[data-theme="dark"] .back-to-top {
+  background: rgba(22, 29, 38, .6);
+  border-color: rgba(255, 255, 255, .12);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .08);
+  color: var(--ink);
+}
+html[data-theme="dark"] .back-to-top:hover { background: rgba(32, 42, 53, .85); }
+
+/* ---------- 头像配色 ---------- */
+html[data-theme="dark"] .tone-0 { background: rgba(59, 167, 240, .18); color: #8ac8f5; }
+html[data-theme="dark"] .tone-1 { background: rgba(98, 120, 255, .20); color: #9db0ff; }
+html[data-theme="dark"] .tone-2 { background: rgba(40, 190, 150, .16); color: #6ed9b5; }
+html[data-theme="dark"] .tone-3 { background: rgba(240, 160, 60, .16); color: #f2b56b; }
+html[data-theme="dark"] .tone-4 { background: rgba(150, 110, 240, .20); color: #b79cf5; }
+html[data-theme="dark"] .tone-5 { background: rgba(60, 190, 210, .16); color: #6fd0dd; }
+
+/* ---------- 其它细节 ---------- */
+html[data-theme="dark"] .skeleton {
+  background: linear-gradient(90deg, #1a222b 25%, #222c37 37%, #1a222b 63%);
+  background-size: 400% 100%;
+}
+html[data-theme="dark"] .admin-badge { background: rgba(255, 196, 61, .16); color: #f0c36a; }
+html[data-theme="dark"] .admin-pill { background: rgba(255, 196, 61, .12); color: #f0c36a; }
+html[data-theme="dark"] .form-alert { background: rgba(240, 97, 108, .14); color: #f19aa2; }
+html[data-theme="dark"] .delete-forum-warning {
+  background: rgba(240, 97, 108, .12);
+  border-color: rgba(240, 97, 108, .25);
+  color: #f19aa2;
+}
+html[data-theme="dark"] .user-cover { background: #1a232d; }
+html[data-theme="dark"] .bottom-nav { background: rgba(15, 20, 25, .82); border-top-color: var(--line); }
+html[data-theme="dark"] .user-hero-avatar { border-color: #0f1419; }
+html[data-theme="dark"] .post-media { border-color: var(--line); background: var(--soft); }
+
+/* ---------- 登录 / 注册页 ---------- */
+html[data-theme="dark"] .auth-page {
+  background:
+    radial-gradient(52% 46% at 100% 0%, rgba(59, 167, 240, .16), transparent 70%),
+    radial-gradient(46% 42% at 0% 100%, rgba(45, 212, 191, .10), transparent 72%),
+    linear-gradient(155deg, #0b1520 0%, #0e1a26 40%, #101d2a 70%, #0a141e 100%);
+}
+html[data-theme="dark"] .auth-layout {
+  background: linear-gradient(135deg, rgba(30, 42, 56, .55) 0%, rgba(18, 26, 36, .45) 48%, rgba(26, 36, 48, .5) 100%);
+  border-color: rgba(255, 255, 255, .18);
+  box-shadow: 0 44px 90px -36px rgba(0, 0, 0, .7), 0 10px 28px -14px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+html[data-theme="dark"] .auth-layout::before {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .12) 30%, rgba(255, 255, 255, .02) 55%, rgba(255, 255, 255, .25) 100%);
+}
+html[data-theme="dark"] .auth-layout::after {
+  background:
+    radial-gradient(60% 45% at 12% 0%, rgba(255, 255, 255, .16), transparent 62%),
+    radial-gradient(40% 34% at 90% 100%, rgba(255, 255, 255, .06), transparent 60%);
+}
+html[data-theme="dark"] .auth-panel {
+  background: linear-gradient(180deg, rgba(18, 26, 36, .50) 0%, rgba(14, 20, 28, .55) 100%);
+}
+html[data-theme="dark"] .auth-tabs { background: #1a232e; }
+html[data-theme="dark"] .auth-tab-indicator { background: #2d3a48; box-shadow: 0 1px 3px rgba(0, 0, 0, .4), 0 1px 2px rgba(0, 0, 0, .2); }
+html[data-theme="dark"] .auth-tab.active { color: #fff; }
+html[data-theme="dark"] .auth-form .input {
+  background: rgba(10, 16, 22, .65);
+  border-color: #2f3b48;
+  color: var(--ink);
+}
+html[data-theme="dark"] .auth-form .input:hover { border-color: #47596a; }
+html[data-theme="dark"] .auth-form .input:focus { background: rgba(10, 16, 22, .9); border-color: var(--blue); }
+html[data-theme="dark"] .auth-form .field-label-row > label,
+html[data-theme="dark"] .auth-form .form-field > label { color: #b6c2ce; }
+html[data-theme="dark"] .auth-form .input::placeholder { color: #6b7785; }
+html[data-theme="dark"] .auth-form .captcha-canvas { border-color: #2f3b48; }
+html[data-theme="dark"] .auth-card-title { color: var(--ink); }
+html[data-theme="dark"] .auth-card-sub { color: var(--muted); }
+
+/* ---------- 深浅色切换动画（圆形扩散 + 颜色渐变兜底） ---------- */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-vt::view-transition-old(root) { z-index: 1; }
+html.theme-vt::view-transition-new(root) { z-index: 2; animation: theme-reveal 1s cubic-bezier(.22, 1, .36, 1); }
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+html.theme-fade, html.theme-fade * { transition: background-color .55s ease, color .55s ease, border-color .55s ease, fill .55s ease !important; }

@@ -710,3 +710,85 @@ a.post-row:active { background: #eff3f4; }
   .comment-dock .comment-dock-send { padding: 0 14px; }
   .thread-page .center-column { padding-bottom: 156px; }
 }
+
+/* ---------- 新帖提示条 / 回到顶部 ---------- */
+.new-threads-hint {
+  position: fixed;
+  top: calc(var(--topbar-h) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 42;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgba(29, 155, 240, .35);
+  cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+.new-threads-hint:hover { background: var(--blue-hover); }
+.new-threads-hint .ui-icon { transform: rotate(180deg); }
+.newhint-enter-active, .newhint-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.newhint-enter-from, .newhint-leave-to { opacity: 0; transform: translate(-50%, -10px); }
+
+.back-to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  z-index: 44;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .75);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  color: var(--ink);
+  box-shadow: 0 8px 24px rgba(15, 20, 25, .16), inset 0 1px 0 rgba(255, 255, 255, .85);
+  cursor: pointer;
+  transition: background .15s ease, transform .15s ease;
+}
+.back-to-top:hover { background: rgba(255, 255, 255, .9); transform: translateY(-2px); }
+.back-to-top .ui-icon { transform: rotate(180deg); }
+.btt-enter-active, .btt-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.btt-enter-from, .btt-leave-to { opacity: 0; transform: scale(.85); }
+
+@media (max-width: 820px) {
+  .new-threads-hint { top: calc(var(--topbar-h) + 56px); height: 34px; padding: 0 14px; font-size: 12.5px; }
+  .back-to-top {
+    right: 14px;
+    bottom: calc(150px + env(safe-area-inset-bottom));
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ---------- 深浅色切换按钮 ---------- */
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background .15s ease;
+}
+.theme-toggle:hover { background: var(--hover); }
+.theme-toggle .ui-icon { transition: transform .38s cubic-bezier(.34, 1.56, .64, 1); }
+.theme-toggle:active .ui-icon { transform: rotate(-70deg) scale(.86); }
+.topbar--auth .theme-toggle { color: #fff; }
+.topbar--auth .theme-toggle:hover { background: rgba(255, 255, 255, .18); }

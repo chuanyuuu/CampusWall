@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import App from './app.js';
 import { initRouter } from './core/router.js';
 import { initStore } from './core/store.js';
+import { initTheme } from './core/theme.js';
 import { getSession, tokenClaims, clearSession } from './core/storage.js';
 import { refreshSession } from './core/http.js';
 
@@ -19,6 +20,7 @@ import InfiniteScroll from './components/InfiniteScroll.js';
 import CreateForumModal from './components/CreateForumModal.js';
 import DeleteForumModal from './components/DeleteForumModal.js';
 import DeleteThreadModal from './components/DeleteThreadModal.js';
+import BackToTop from './components/BackToTop.js';
 
 const app = createApp(App);
 
@@ -36,7 +38,9 @@ app.component('InfiniteScroll', InfiniteScroll);
 app.component('CreateForumModal', CreateForumModal);
 app.component('DeleteForumModal', DeleteForumModal);
 app.component('DeleteThreadModal', DeleteThreadModal);
+app.component('BackToTop', BackToTop);
 
+initTheme();
 initStore();
 initRouter();
 
