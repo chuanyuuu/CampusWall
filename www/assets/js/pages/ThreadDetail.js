@@ -1,6 +1,7 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
+import { firstLink } from '../core/linkify.js';
 import { initialOf, timeAgo, formatDateTime, stripAttachmentTokens, avatarTone } from '../core/utils.js';
 import { listForums } from '../services/forums.js';
 import {
@@ -71,6 +72,7 @@ export default {
     const displayContent = computed(function () {
       return thread.value ? stripAttachmentTokens(thread.value.content) : '';
     });
+    const threadPreviewLink = computed(function () { return firstLink(displayContent.value); });
     const attachments = computed(function () {
       return thread.value && Array.isArray(thread.value.attachments) ? thread.value.attachments : [];
     });
@@ -376,6 +378,7 @@ export default {
       replySubmitting: replySubmitting,
       replyThreads: replyThreads,
       onDockKeydown: onDockKeydown,
+      threadPreviewLink: threadPreviewLink,
       toggleReplies: toggleReplies,
       isRepliesExpanded: isRepliesExpanded,
       likeBusy: likeBusy,
@@ -459,7 +462,8 @@ export default {
             </header>
 
             <h1 class="thread-detail-title">{{ thread.title }}</h1>
-            <div class="thread-content">{{ displayContent }}</div>
+            <div class="thread-content"><LinkText :text="displayContent" /></div>
+            <LinkPreview v-if="threadPreviewLink" :url="threadPreviewLink" />
 
             <div v-if="attachments.length" class="attachment-grid">
               <template v-for="attachment in attachments" :key="attachment.id">
@@ -527,7 +531,7 @@ export default {
                     <span v-if="threadItem.root.parentReplyId" class="reply-parent-tag">{{ parentLabel(threadItem.root) }}</span>
                     <span class="reply-time">· {{ timeAgo(threadItem.root.createdAt) }}</span>
                   </div>
-                  <p class="reply-content">{{ threadItem.root.content }}</p>
+                  <p class="reply-content"><LinkText :text="threadItem.root.content" /></p>
                   <div class="reply-actions">
                     <button class="text-btn" type="button" @click="startReply(threadItem.root)">回复</button>
                   </div>
@@ -552,7 +556,7 @@ export default {
                               <span v-if="child.parentReplyId && Number(child.parentReplyId) !== Number(threadItem.root.id)" class="reply-parent-tag">{{ parentLabel(child) }}</span>
                               <span class="reply-time">· {{ timeAgo(child.createdAt) }}</span>
                             </div>
-                            <p class="reply-content">{{ child.content }}</p>
+                            <p class="reply-content"><LinkText :text="child.content" /></p>
                             <div class="reply-actions">
                               <button class="text-btn" type="button" @click="startReply(child)">回复</button>
                             </div>

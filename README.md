@@ -1315,6 +1315,8 @@ curl -s "$BASE/api/users/1/favorites?limit=20"
 
 ---
 
+---
+
 ## 10. 前端页面与路由
 
 前端位于 `www/`，由后端以静态站点方式提供；使用 Hash 路由，不需要服务器 rewrite。

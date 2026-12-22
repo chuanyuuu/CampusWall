@@ -142,7 +142,6 @@ html[data-theme="dark"] .delete-forum-warning {
   border-color: rgba(240, 97, 108, .25);
   color: #f19aa2;
 }
-html[data-theme="dark"] .user-cover { background: #1a232d; }
 html[data-theme="dark"] .bottom-nav { background: rgba(15, 20, 25, .82); border-top-color: var(--line); }
 html[data-theme="dark"] .user-hero-avatar { border-color: #0f1419; }
 html[data-theme="dark"] .post-media { border-color: var(--line); background: var(--soft); }
@@ -197,3 +196,9 @@ html.theme-vt::view-transition-new(root) { z-index: 2; animation: theme-reveal 1
   to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
 }
 html.theme-fade, html.theme-fade * { transition: background-color .55s ease, color .55s ease, border-color .55s ease, fill .55s ease !important; }
+
+/* ---------- 链接预览深色 ---------- */
+html[data-theme="dark"] .linkified { color: #7cc4f5; }
+html[data-theme="dark"] .link-preview { background: #141b23; border-color: var(--line); }
+html[data-theme="dark"] .link-preview:hover { border-color: var(--blue); }
+html[data-theme="dark"] .link-preview-thumb { background: #1a232e; }

@@ -289,9 +289,10 @@ body .login-circle:hover { background: var(--blue-hover); transform: none; filte
 .admin-pill { border-radius: 4px; }
 
 /* ---------- 个人主页 / 账号设置：与整体一致 ---------- */
-.user-cover { height: 56px; background: #eef3f7; }
-.user-cover::before, .user-cover::after { display: none; }
-.user-hero-avatar { width: 60px; height: 60px; margin-top: -22px; border-width: 3px; font-size: 22px; box-shadow: none; }
+.user-cover { display: none; }
+.user-hero-body { padding-top: 14px; }
+.user-hero-main { padding-top: 0; }
+.user-hero-avatar { width: 60px; height: 60px; margin-top: 0; border-width: 3px; font-size: 22px; box-shadow: none; }
 .user-hero-name h1 { font-size: 19px; font-weight: 700; }
 .user-hero-bio { font-size: 13.5px; }
 .settings-profile {

@@ -21,6 +21,8 @@ import CreateForumModal from './components/CreateForumModal.js';
 import DeleteForumModal from './components/DeleteForumModal.js';
 import DeleteThreadModal from './components/DeleteThreadModal.js';
 import BackToTop from './components/BackToTop.js';
+import LinkText from './components/LinkText.js';
+import LinkPreview from './components/LinkPreview.js';
 
 const app = createApp(App);
 
@@ -39,6 +41,8 @@ app.component('CreateForumModal', CreateForumModal);
 app.component('DeleteForumModal', DeleteForumModal);
 app.component('DeleteThreadModal', DeleteThreadModal);
 app.component('BackToTop', BackToTop);
+app.component('LinkText', LinkText);
+app.component('LinkPreview', LinkPreview);
 
 initTheme();
 initStore();

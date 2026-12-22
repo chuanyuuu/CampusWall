@@ -66,6 +66,7 @@ bool AuthFilter::isPublic(const drogon::HttpRequestPtr& req) {
 
     if (method == drogon::Get) {
         if (path == "/api/threads" || path.rfind("/api/threads/", 0) == 0) return true;
+        if (path == "/api/link-preview") return true;
         if (path == "/api/forums" || path == "/api/categories") return true;
         if (path.rfind("/api/users/", 0) == 0 && path != "/api/users/me") return true;
     }

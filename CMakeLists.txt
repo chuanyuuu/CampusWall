@@ -15,6 +15,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 find_package(cpp-jwt CONFIG REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(Drogon CONFIG REQUIRED)
+find_package(CURL REQUIRED)
 
 add_executable(campuswall ${SOURCES})
 
@@ -38,7 +39,8 @@ target_link_libraries(campuswall PRIVATE
     Drogon::Drogon 
     cpp-jwt::cpp-jwt
     OpenSSL::SSL 
-    OpenSSL::Crypto)
+    OpenSSL::Crypto
+  CURL::libcurl)
 
 target_compile_options(campuswall PRIVATE
     -Wall -Wextra

@@ -5,6 +5,7 @@
 #include "controllers/ForumController.hpp"
 #include "controllers/ThreadController.hpp"
 #include "controllers/UserController.hpp"
+#include "controllers/LinkPreviewController.hpp"
 #include "db/DatabaseFactory.hpp"
 #include "filters/AuthFilter.hpp"
 #include <memory>
@@ -25,6 +26,7 @@ int main() {
     drogon::app().registerController(std::make_shared<ForumController>(*db));
     drogon::app().registerController(std::make_shared<ThreadController>(*db,url));
     drogon::app().registerController(std::make_shared<UserController>(*db));
+    drogon::app().registerController(std::make_shared<LinkPreviewController>());
     drogon::app().run();
 
 
