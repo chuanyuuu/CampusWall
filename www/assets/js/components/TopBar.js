@@ -3,6 +3,7 @@ import { appState, handleLogout } from '../core/store.js';
 import { route } from '../core/router.js';
 import { currentTheme, toggleTheme } from '../core/theme.js';
 import { initialOf, displayName, roleLabel, avatarTone } from '../core/utils.js';
+import { rtState } from '../core/ws.js';
 
 export default {
   name: 'TopBar',
@@ -51,7 +52,8 @@ export default {
       toggleMenu: toggleMenu,
       handleLogout: handleLogout,
       roleLabel: roleLabel,
-      avatarTone: avatarTone
+      avatarTone: avatarTone,
+      rtState: rtState
     };
   },
   template: `
@@ -67,6 +69,16 @@ export default {
           </button>
           <a v-if="isAuthPage" class="ghost-pill" href="#/">返回论坛</a>
           <template v-else>
+            <template v-if="session">
+              <a class="topbar-icon-btn" href="#/messages" aria-label="私信" title="私信">
+                <UiIcon name="message" :size="19" />
+                <span v-if="rtState.unreadMessages > 0" class="topbar-badge">{{ rtState.unreadMessages > 99 ? '99+' : rtState.unreadMessages }}</span>
+              </a>
+              <a class="topbar-icon-btn" href="#/notifications" aria-label="消息提醒" title="消息提醒">
+                <UiIcon name="bell" :size="19" />
+                <span v-if="rtState.unreadNotifications > 0" class="topbar-badge">{{ rtState.unreadNotifications > 99 ? '99+' : rtState.unreadNotifications }}</span>
+              </a>
+            </template>
             <div v-if="session" class="user-menu" ref="menuRef">
               <button class="user-chip" type="button" aria-haspopup="menu" :aria-expanded="menuOpen ? 'true' : 'false'" @click.stop="toggleMenu">
                 <span class="avatar" :class="'tone-' + avatarTone(name)">{{ initial }}</span>
@@ -85,6 +97,14 @@ export default {
                   <a class="dropdown-item" :href="profileHref" role="menuitem">
                     <UiIcon name="user" :size="18" />
                     <span>我的主页</span>
+                  </a>
+                  <a class="dropdown-item" href="#/messages" role="menuitem">
+                    <UiIcon name="message" :size="18" />
+                    <span>我的私信</span>
+                  </a>
+                  <a class="dropdown-item" href="#/notifications" role="menuitem">
+                    <UiIcon name="bell" :size="18" />
+                    <span>消息提醒</span>
                   </a>
                   <a class="dropdown-item" href="#/me?tab=posts" role="menuitem">
                     <UiIcon name="edit" :size="18" />

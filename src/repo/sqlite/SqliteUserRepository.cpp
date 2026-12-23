@@ -50,6 +50,23 @@ std::optional<User> SqliteUserRepository::findByUsername(const std::string& name
     return mapUser(s);
 }
 
+std::vector<User> SqliteUserRepository::searchByUsername(const std::string& keyword, int limit) {
+    std::vector<User> out;
+    std::string escaped;
+    escaped.reserve(keyword.size() + 8);
+    for (char c : keyword) {
+        if (c == '%' || c == '_' || c == '\\') escaped += '\\';
+        escaped += c;
+    }
+    const std::string like = "%" + escaped + "%";
+    const int lim = limit > 0 && limit <= 20 ? limit : 8;
+    SqliteStmt s(db_, std::string(kSelect) + "username LIKE ? ESCAPE '\\' AND status=0 AND id>0 ORDER BY id ASC LIMIT ?");
+    s.bindText(1, like);
+    s.bindInt(2, lim);
+    while (s.stepRow()) out.push_back(mapUser(s));
+    return out;
+}
+
 int64_t SqliteUserRepository::create(const User& u, ITransaction*) {
     SqliteStmt s(db_,
         "INSERT INTO users(username,password_hash,salt,bio,email,avatar_key,"
@@ -96,4 +113,38 @@ bool SqliteUserRepository::updateUserName(int64_t userId, std::string newName) {
     s.bindText(1, newName).bindInt64(2, timeutil::now()).bindInt64(3, userId);
     s.stepDone();
     return sqlite3_changes(db_) == 1;
+}
+
+bool SqliteUserRepository::isFollowing(int64_t followerId, int64_t followeeId) {
+    SqliteStmt s(db_, "SELECT 1 FROM follows WHERE follower_id=? AND followee_id=? LIMIT 1");
+    s.bindInt64(1, followerId).bindInt64(2, followeeId);
+    return s.stepRow();
+}
+
+bool SqliteUserRepository::insertFollow(int64_t followerId, int64_t followeeId, int64_t createdAt) {
+    SqliteStmt s(db_, "INSERT OR IGNORE INTO follows(follower_id,followee_id,created_at) VALUES(?,?,?)");
+    s.bindInt64(1, followerId).bindInt64(2, followeeId).bindInt64(3, createdAt);
+    s.stepDone();
+    return sqlite3_changes(db_) > 0;
+}
+
+bool SqliteUserRepository::removeFollow(int64_t followerId, int64_t followeeId) {
+    SqliteStmt s(db_, "DELETE FROM follows WHERE follower_id=? AND followee_id=?");
+    s.bindInt64(1, followerId).bindInt64(2, followeeId);
+    s.stepDone();
+    return sqlite3_changes(db_) > 0;
+}
+
+int64_t SqliteUserRepository::countFollowers(int64_t userId) {
+    SqliteStmt s(db_, "SELECT COUNT(*) FROM follows WHERE followee_id=?");
+    s.bindInt64(1, userId);
+    if (!s.stepRow()) return 0;
+    return s.colInt64(0);
+}
+
+int64_t SqliteUserRepository::countFollowing(int64_t userId) {
+    SqliteStmt s(db_, "SELECT COUNT(*) FROM follows WHERE follower_id=?");
+    s.bindInt64(1, userId);
+    if (!s.stepRow()) return 0;
+    return s.colInt64(0);
 }

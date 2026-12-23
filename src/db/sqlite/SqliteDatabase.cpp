@@ -36,6 +36,7 @@ SqliteDatabase::SqliteDatabase(const std::string& dbPath) {
         likes_        = std::make_unique<SqliteLikeRepository>(conn_);
         favorites_    = std::make_unique<SqliteFavoriteRepository>(conn_);
         refreshTokens_ = std::make_unique<SqliteRefreshTokenRepository>(conn_);
+        messaging_    = std::make_unique<SqliteMessagingRepository>(conn_);
     } catch (...) {
         users_.reset();
         forums_.reset();
@@ -45,6 +46,7 @@ SqliteDatabase::SqliteDatabase(const std::string& dbPath) {
         likes_.reset();
         favorites_.reset();
         refreshTokens_.reset();
+        messaging_.reset();
         sqlite3_close(conn_);
         conn_ = nullptr;
         throw;
@@ -60,6 +62,7 @@ SqliteDatabase::~SqliteDatabase() {
     likes_.reset();
     favorites_.reset();
     refreshTokens_.reset();
+    messaging_.reset();
 
     if (conn_) {
         sqlite3_close(conn_);

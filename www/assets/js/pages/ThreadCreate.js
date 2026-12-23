@@ -1,8 +1,10 @@
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, nextTick } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { listForums } from '../services/forums.js';
 import { createThread } from '../services/threads.js';
+import { searchUsers } from '../services/user.js';
+import { findMentionTrigger, insertMention } from '../core/mention.js';
 
 export default {
   name: 'ThreadCreate',
@@ -28,6 +30,66 @@ export default {
       general: ''
     });
     const submitting = ref(false);
+
+    /* @ 提及：正文里输入 @ 弹出候选用户 */
+    const mentionOpen = ref(false);
+    const mentionItems = ref([]);
+    const mentionIndex = ref(0);
+    const mentionStart = ref(0);
+    let mentionSeq = 0;
+    let mentionTimer = 0;
+    function closeMention() {
+      window.clearTimeout(mentionTimer);
+      mentionOpen.value = false;
+      mentionItems.value = [];
+      mentionIndex.value = 0;
+    }
+    async function loadMentionUsers(query) {
+      const seq = ++mentionSeq;
+      try {
+        const users = await searchUsers(query);
+        if (seq !== mentionSeq) return;
+        mentionItems.value = users || [];
+        mentionIndex.value = 0;
+        mentionOpen.value = mentionItems.value.length > 0;
+      } catch (error) {
+        if (seq === mentionSeq) closeMention();
+      }
+    }
+    function detectMention(el) {
+      const trigger = findMentionTrigger(el.value, el.selectionStart);
+      if (!trigger) { closeMention(); return; }
+      mentionStart.value = trigger.start;
+      window.clearTimeout(mentionTimer);
+      mentionTimer = window.setTimeout(function () { loadMentionUsers(trigger.query); }, 160);
+    }
+    function onContentInput(event) {
+      clearError('content');
+      detectMention(event.target);
+    }
+    function onContentBlur() {
+      window.setTimeout(function () { closeMention(); }, 160);
+    }
+    function pickContentMention(user) {
+      if (!user) return;
+      const el = document.getElementById('compose-content');
+      const cursor = el ? el.selectionStart : form.content.length;
+      const res = insertMention(form.content, mentionStart.value, cursor, user.username);
+      form.content = res.text;
+      closeMention();
+      nextTick(function () {
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(res.cursor, res.cursor);
+      });
+    }
+    function onContentKeydown(event) {
+      if (!mentionOpen.value || !mentionItems.value.length) return;
+      if (event.key === 'ArrowDown') { event.preventDefault(); mentionIndex.value = (mentionIndex.value + 1) % mentionItems.value.length; }
+      else if (event.key === 'ArrowUp') { event.preventDefault(); mentionIndex.value = (mentionIndex.value - 1 + mentionItems.value.length) % mentionItems.value.length; }
+      else if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); pickContentMention(mentionItems.value[mentionIndex.value]); }
+      else if (event.key === 'Escape') { event.preventDefault(); closeMention(); }
+    }
 
     const userRole = computed(function () {
       return Number(session.value && session.value.user ? session.value.user.role : 0);
@@ -153,7 +215,14 @@ export default {
       clearError: clearError,
       canPostIn: canPostIn,
       restrictedHint: restrictedHint,
-      submit: submit
+      submit: submit,
+      mentionOpen: mentionOpen,
+      mentionItems: mentionItems,
+      mentionIndex: mentionIndex,
+      onContentInput: onContentInput,
+      onContentBlur: onContentBlur,
+      onContentKeydown: onContentKeydown,
+      pickContentMention: pickContentMention
     };
   },
   template: `
@@ -235,7 +304,12 @@ export default {
                   <label for="compose-content">正文</label>
                   <span class="char-counter">{{ form.content.length }}/20000</span>
                 </div>
-                <textarea id="compose-content" v-model="form.content" class="textarea" rows="10" maxlength="20000" placeholder="写下你想说的内容……" @input="clearError('content')"></textarea>
+                <div class="mention-wrap">
+                  <textarea id="compose-content" v-model="form.content" class="textarea" rows="10" maxlength="20000" placeholder="写下你想说的内容……（输入 @ 可以提及同学）" @input="onContentInput" @blur="onContentBlur" @keydown="onContentKeydown"></textarea>
+                  <div v-if="mentionOpen && mentionItems.length" class="mention-pop mention-pop--down" role="listbox" aria-label="选择要 @ 的同学">
+                    <button v-for="(u, i) in mentionItems" :key="u.id" type="button" class="mention-item" :class="{ active: i === mentionIndex }" role="option" :aria-selected="i === mentionIndex ? 'true' : 'false'" @mousedown.prevent @click="pickContentMention(u)">@{{ u.username }}</button>
+                  </div>
+                </div>
                 <transition name="field-error"><p v-if="errors.content" class="field-error">{{ errors.content }}</p></transition>
               </div>
 

@@ -1,4 +1,6 @@
 #include "controllers/ThreadController.hpp"
+#include "realtime/RealtimeHub.hpp"
+#include "common/Time.hpp"
 #include "common/Response.hpp"
 #include "models/Cursor.hpp"
 #include "service/ThreadService.hpp"
@@ -9,6 +11,49 @@
 #include <optional>
 #include <string>
 #include <sys/types.h>
+
+namespace {
+
+std::string usernameOfUser(IDatabase& db, int64_t userId) {
+    try {
+        auto u = db.users().findById(userId);
+        if (u && !u->username.empty()) return u->username;
+    } catch (...) {
+    }
+    return "同学";
+}
+
+std::string cutUtf8(const std::string& text, size_t maxBytes) {
+    if (text.size() <= maxBytes) return text;
+    size_t cut = maxBytes;
+    while (cut > 0 && (static_cast<unsigned char>(text[cut]) & 0xC0) == 0x80) --cut;
+    return text.substr(0, cut) + "…";
+}
+
+void pushInboxNotification(IDatabase& db, int64_t targetId, int64_t actorId, const std::string& actorName,
+                           const std::string& kind, int64_t threadId, const std::string& threadTitle,
+                           const std::string& content) {
+    if (targetId <= 0 || targetId == actorId) return;
+    try {
+        const int64_t now = timeutil::now();
+        const int64_t id = db.messaging().addNotification(targetId, actorId, actorName, kind, threadId, threadTitle, content, now);
+        Json::Value ev;
+        ev["type"] = "notification";
+        ev["id"] = (Json::Int64)id;
+        ev["kind"] = kind;
+        ev["actorId"] = (Json::Int64)actorId;
+        ev["actorName"] = actorName;
+        ev["threadId"] = (Json::Int64)threadId;
+        ev["threadTitle"] = threadTitle;
+        ev["content"] = content;
+        ev["createdAt"] = (Json::Int64)now;
+        RealtimeHub::instance().sendTo(targetId, ev);
+    } catch (...) {
+    }
+}
+
+} // namespace
+
 
 namespace {
 
@@ -301,6 +346,14 @@ void ThreadController::toggleLike(const drogon::HttpRequestPtr& req, CallBack&& 
     try {
         ThreadService svc(db_,url_);
         auto result = svc.toggleLike(userId, threadId);
+        if (result.liked) {
+            try {
+                auto detail = svc.getThreadDetail(threadId, 0, 0);
+                if (!detail.isAnonymous) {
+                    pushInboxNotification(db_, detail.authorId, userId, usernameOfUser(db_, userId), "like", threadId, detail.title, "");
+                }
+            } catch (...) {}
+        }
         Json::Value res;
         res["liked"] = result.liked;
         res["likeCount"] = (Json::Int64)result.likeCount;
@@ -316,6 +369,14 @@ void ThreadController::toggleFavorite(const drogon::HttpRequestPtr& req, CallBac
     try {
         ThreadService svc(db_,url_);
         auto result = svc.toggleFavorite(userId, threadId);
+        if (result.favorited) {
+            try {
+                auto detail = svc.getThreadDetail(threadId, 0, 0);
+                if (!detail.isAnonymous) {
+                    pushInboxNotification(db_, detail.authorId, userId, usernameOfUser(db_, userId), "favorite", threadId, detail.title, "");
+                }
+            } catch (...) {}
+        }
         Json::Value res;
         res["favorited"] = result.favorited;
         res["favoriteCount"] = (Json::Int64)result.favoriteCount;
@@ -357,6 +418,20 @@ void ThreadController::createReply(const drogon::HttpRequestPtr& req, CallBack&&
 
         ThreadService svc(db_,url_);
         int64_t replyId = svc.createReply(userId, threadId, content, isAnonymous, parentReplyId);
+        try {
+            auto detail = svc.getThreadDetail(threadId, 0, 0);
+            const std::string actorName = isAnonymous ? std::string("匿名同学") : usernameOfUser(db_, userId);
+            const std::string snippet = cutUtf8(content, 120);
+            if (!detail.isAnonymous) {
+                pushInboxNotification(db_, detail.authorId, userId, actorName, "comment", threadId, detail.title, snippet);
+            }
+            if (parentReplyId) {
+                auto parent = db_.replies().findById(*parentReplyId);
+                if (parent && parent->userId > 0 && parent->userId != detail.authorId && parent->userId != userId) {
+                    pushInboxNotification(db_, parent->userId, userId, parent->isAnonymous ? std::string("匿名同学") : actorName, "comment", threadId, detail.title, snippet);
+                }
+            }
+        } catch (...) {}
         Json::Value res;
         res["replyId"] = (Json::Int64)replyId;
         res["message"] = "评论成功";

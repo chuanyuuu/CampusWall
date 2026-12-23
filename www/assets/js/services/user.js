@@ -28,3 +28,20 @@ export function updatePassword(oldPassword, newPassword) {
 export function getUserProfile(userId) {
   return request('/api/users/' + encodeURIComponent(userId));
 }
+
+export function searchUsers(keyword) {
+  return request('/api/user-search?keyword=' + encodeURIComponent(keyword || ''), {
+    method: 'GET',
+    auth: false,
+    retry: false
+  }).then(function (data) {
+    return data && Array.isArray(data.users) ? data.users : [];
+  });
+}
+
+export function toggleFollow(userId) {
+  return request('/api/users/' + encodeURIComponent(userId) + '/follow', {
+    method: 'POST',
+    body: {}
+  });
+}

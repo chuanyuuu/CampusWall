@@ -4,6 +4,7 @@
 #include "ITransaction.hpp"
 #include "repo/IAttachmentRepository.hpp"
 #include "repo/IUserRepository.hpp"
+#include "repo/IMessagingRepository.hpp"
 #include "repo/IFavoriteRepository.hpp"
 #include "repo/ILikeRepository.hpp"
 #include "repo/IForumRepository.hpp"
@@ -28,4 +29,5 @@ class IDatabase
         virtual IRefreshTokenRepository& refreshTokens() = 0;
         virtual IReplyRepository& replies() = 0;
         virtual IThreadRepository& threads() = 0;
+        virtual IMessagingRepository& messaging() = 0;
 };

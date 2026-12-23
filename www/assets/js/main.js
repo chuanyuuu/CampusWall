@@ -3,6 +3,7 @@ import App from './app.js';
 import { initRouter } from './core/router.js';
 import { initStore } from './core/store.js';
 import { initTheme } from './core/theme.js';
+import { initRealtime } from './core/ws.js';
 import { getSession, tokenClaims, clearSession } from './core/storage.js';
 import { refreshSession } from './core/http.js';
 
@@ -47,6 +48,7 @@ app.component('LinkPreview', LinkPreview);
 initTheme();
 initStore();
 initRouter();
+initRealtime();
 
 (async function bootstrap() {
   try {

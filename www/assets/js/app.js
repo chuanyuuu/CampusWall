@@ -9,6 +9,8 @@ import UserProfile from './pages/UserProfile.js';
 import SearchPage from './pages/SearchPage.js';
 import AuthPage from './pages/AuthPage.js';
 import NotFound from './pages/NotFound.js';
+import MessagesPage from './pages/MessagesPage.js';
+import NotificationsPage from './pages/NotificationsPage.js';
 
 const App = {
   name: 'App',
@@ -21,6 +23,8 @@ const App = {
       if (path === '/me') return MyActivity;
       if (/^\/user\/[^/]+$/.test(path)) return UserProfile;
       if (path === '/search') return SearchPage;
+      if (path === '/messages' || /^\/messages\/[^/]+$/.test(path)) return MessagesPage;
+      if (path === '/notifications') return NotificationsPage;
       if (/^\/thread\/[^/]+$/.test(path)) return ThreadDetail;
       if (/^\/forum\/[^/]+$/.test(path)) return ForumDetail;
       return NotFound;

@@ -202,3 +202,46 @@ html[data-theme="dark"] .linkified { color: #7cc4f5; }
 html[data-theme="dark"] .link-preview { background: #141b23; border-color: var(--line); }
 html[data-theme="dark"] .link-preview:hover { border-color: var(--blue); }
 html[data-theme="dark"] .link-preview-thumb { background: #1a232e; }
+
+/* ---------- 分享菜单深色 ---------- */
+html[data-theme="dark"] .share-menu { background: #161d25; border-color: var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+html[data-theme="dark"] .share-link { background: #0f1419; }
+html[data-theme="dark"] .share-item:hover { background: #1c2530; }
+
+/* ---------- @ 提及 / 搜索用户 深色 ---------- */
+html[data-theme="dark"] .mention-pop { background: #161d25; border-color: var(--line); box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+html[data-theme="dark"] .mention { color: #7cc4f5; }
+html[data-theme="dark"] .mention-item:hover, html[data-theme="dark"] .mention-item.active { background: rgba(59, 167, 240, .16); color: #7cc4f5; }
+html[data-theme="dark"] .search-tabs { background: #0f1419; }
+html[data-theme="dark"] .user-row:hover { background: #141b23; }
+
+/* ---------- 私信 / 消息提醒 深色 ---------- */
+html[data-theme="dark"] .topbar-badge { box-shadow: 0 0 0 2px #0f1419; }
+html[data-theme="dark"] .chat-bubble { background: #1c2530; }
+html[data-theme="dark"] .chat-msg--mine .chat-bubble { background: var(--blue); color: #fff; }
+html[data-theme="dark"] .chat-composer { background: #0f1419; border-color: var(--line); }
+html[data-theme="dark"] .chat-input { background: #161d25; border-color: var(--line); }
+html[data-theme="dark"] .chat-input:focus { background: #0f1419; }
+html[data-theme="dark"] .notice-row.is-unread { background: rgba(59, 167, 240, .08); }
+html[data-theme="dark"] .notice-icon { background: #1c2530; }
+html[data-theme="dark"] .notice-content { background: #1c2530; }
+
+/* ---------- 关注 / 互关 深色 ---------- */
+html[data-theme="dark"] .follow-btn.is-following { border-color: var(--line); }
+html[data-theme="dark"] .follow-btn.is-mutual { background: rgba(59, 167, 240, .16); color: #7cc4f5; }
+html[data-theme="dark"] .chat-limit-hint { background: rgba(255, 196, 0, .10); color: #e8c26a; }
+
+/* ---------- Skype 风格私信深色 ---------- */
+html[data-theme="dark"] .chat-name { color: #7cc4f5; }
+html[data-theme="dark"] .chat-text { color: var(--ink); }
+
+/* ---------- chat-bubble 深色（Telegram） ---------- */
+html[data-theme="dark"] .messages-page .chat-bubble { background: #1f2b36; }
+html[data-theme="dark"] .messages-page .chat-msg--mine .chat-bubble { background: #3390ec; color: #fff; }
+
+/* ---------- Telegram 深色气泡 ---------- */
+html[data-theme="dark"] .messages-page .chat-bubble { background: #1f2b36; color: #e8edf2; border-color: transparent; box-shadow: none; }
+html[data-theme="dark"] .messages-page .chat-msg--mine .chat-bubble { background: #2b6cb0; color: #fff; }
+html[data-theme="dark"] .messages-page .chat-msg--mine .chat-meta-inline { color: rgba(255, 255, 255, .8); }
+html[data-theme="dark"] .messages-page .chat-check { color: rgba(255, 255, 255, .9); }
+html[data-theme="dark"] .messages-page .chat-msg:not(.chat-msg--mine) .chat-meta-inline { color: #93a1ae; }

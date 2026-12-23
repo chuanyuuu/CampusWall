@@ -1,7 +1,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { listForums } from '../services/forums.js';
-import { getUserProfile } from '../services/user.js';
+import { getUserProfile, toggleFollow } from '../services/user.js';
 import { listUserThreads, listUserLikes, listUserFavorites } from '../services/threads.js';
 import { initialOf, avatarTone, roleLabel, formatDateTime } from '../core/utils.js';
 
@@ -45,6 +45,45 @@ export default {
     const isSelf = computed(function () {
       return !!(session.value && session.value.user && String(session.value.user.userId) === String(userId.value));
     });
+
+    const loggedIn = computed(function () {
+      return !!(session.value && session.value.accessToken);
+    });
+
+    const followBusy = ref(false);
+    const followLabel = computed(function () {
+      const p = profile.value;
+      if (!p) return '关注';
+      if (p.isMutual) return '互相关注';
+      if (p.isFollowing) return '已关注';
+      if (p.followsMe) return '回关';
+      return '关注';
+    });
+
+    async function onToggleFollow() {
+      if (!profile.value || followBusy.value || isSelf.value) return;
+      if (!loggedIn.value) {
+        showToast('请先登录后再关注', 'info');
+        location.hash = '#/auth?redirect=' + encodeURIComponent('/user/' + userId.value);
+        return;
+      }
+      followBusy.value = true;
+      try {
+        const res = await toggleFollow(profile.value.id);
+        profile.value.isFollowing = !!res.following;
+        profile.value.followsMe = !!res.followsMe;
+        profile.value.isMutual = !!res.mutual;
+        profile.value.followerCount = res.followerCount;
+        profile.value.followingCount = res.followingCount;
+        if (res.mutual) showToast('已互相关注，可以随时私信聊天啦', 'success');
+        else if (res.following) showToast(res.followsMe ? '已回关，现在互相关注了' : '已关注', 'success');
+        else showToast('已取消关注', 'info');
+      } catch (requestError) {
+        showToast((requestError && requestError.message) || '操作失败，请稍后重试', 'error');
+      } finally {
+        followBusy.value = false;
+      }
+    }
 
     const profile = ref(null);
     const profileLoading = ref(true);
@@ -143,6 +182,10 @@ export default {
     });
 
     return {
+      loggedIn: loggedIn,
+      followBusy: followBusy,
+      followLabel: followLabel,
+      onToggleFollow: onToggleFollow,
       userId: userId,
       tab: tab,
       meta: meta,
@@ -200,12 +243,18 @@ export default {
                     </span>
                     <span v-else class="badge badge--forum">{{ roleLabel(profile.role) }}</span>
                   </div>
-                  <p class="user-hero-meta">ID #{{ profile.id }} · 加入于 {{ formatDateTime(profile.createdAt) }}</p>
+                  <p class="user-hero-meta">ID #{{ profile.id }} · 加入于 {{ formatDateTime(profile.createdAt) }} · 粉丝 {{ profile.followerCount || 0 }} · 关注 {{ profile.followingCount || 0 }}</p>
                   <p class="user-hero-bio" :class="{ 'is-empty': !profile.bio }">{{ profile.bio || '这个人很神秘，还没有填写个人简介。' }}</p>
                 </div>
                 <a v-if="isSelf" class="ghost-btn user-hero-edit" href="#/me?tab=settings">
                   <UiIcon name="settings" :size="16" /><span>账号设置</span>
                 </a>
+                <div v-else class="user-hero-actions">
+                  <button class="follow-btn" :class="{ 'is-following': profile.isFollowing, 'is-mutual': profile.isMutual }" type="button" :disabled="followBusy" :aria-pressed="profile.isFollowing ? 'true' : 'false'" @click="onToggleFollow">{{ followLabel }}</button>
+                  <a v-if="loggedIn" class="ghost-btn user-hero-edit" :href="'#/messages/' + profile.id">
+                    <UiIcon name="message" :size="16" /><span>私信</span>
+                  </a>
+                </div>
               </div>
             </section>
 

@@ -16,6 +16,8 @@ const std::vector<std::string> kMigrationFiles = {
     "sql/sqlite/003_seed_forums.sql",
     "sql/sqlite/004_seed_guest_user.sql",
     "sql/sqlite/005_add_user_bio.sql",
+    "sql/sqlite/006_messages_notifications.sql",
+    "sql/sqlite/007_follows.sql",
 };
 
 void migrate(const std::string& dbPath) {

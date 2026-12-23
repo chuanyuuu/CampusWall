@@ -1,7 +1,9 @@
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { firstLink } from '../core/linkify.js';
+import { findMentionTrigger, insertMention } from '../core/mention.js';
+import { searchUsers } from '../services/user.js';
 import { initialOf, timeAgo, formatDateTime, stripAttachmentTokens, avatarTone } from '../core/utils.js';
 import { listForums } from '../services/forums.js';
 import {
@@ -46,11 +48,137 @@ export default {
     const favoriteBusy = ref(false);
     const showDeleteThread = ref(false);
 
+    /* 分享：生成帖子链接，复制或调系统分享 */
+    const shareOpen = ref(false);
+    const shareWrapRef = ref(null);
+    const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+    const shareUrl = computed(function () {
+      if (!thread.value) return '';
+      const loc = window.location;
+      const path = loc.pathname === '/' ? '/' : loc.pathname.replace(/\/$/, '');
+      return loc.origin + path + '#/thread/' + encodeURIComponent(threadId.value);
+    });
+    function toggleShareMenu() { shareOpen.value = !shareOpen.value; }
+    function closeShareMenu() { shareOpen.value = false; }
+    function onShareDocClick(event) {
+      if (!shareOpen.value) return;
+      const wrap = shareWrapRef.value;
+      if (wrap && !wrap.contains(event.target)) shareOpen.value = false;
+    }
+    function copyTextFallback(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (error) { return false; }
+    }
+    async function copyShareLink() {
+      const url = shareUrl.value;
+      if (!url) return;
+      const title = (thread.value && thread.value.title ? String(thread.value.title).trim() : '');
+      const author = (thread.value && thread.value.authorName ? String(thread.value.authorName).trim() : '') || '匿名同学';
+      const text = '来自用户' + author + '的帖子：《' + title + '》\n来自南浔高级中学校园墙的帖子 ' + url;
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (error) { ok = false; }
+      if (!ok) ok = copyTextFallback(text);
+      if (ok) showToast('链接已复制，去分享给好友吧', 'success');
+      else showToast('复制失败，请长按链接手动复制', 'error');
+      shareOpen.value = false;
+    }
+    async function nativeShare() {
+      const url = shareUrl.value;
+      if (!canNativeShare || !url) return;
+      try {
+        await navigator.share({
+          title: (thread.value && thread.value.title) || '南浔高级中学校园墙',
+          text: '来自用户' + ((thread.value && thread.value.authorName) || '匿名同学') + '的帖子，来自南浔高级中学校园墙的帖子',
+          url: url
+        });
+        shareOpen.value = false;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        showToast('系统分享不可用，已改为复制链接', 'info');
+        await copyShareLink();
+      }
+    }
+
     /* 抖音式折叠：回复默认收起，点「展开 N 条回复」才显示 */
     const expandedReplyIds = ref(new Set());
 
     /* 底部悬浮评论输入条（B 站 / 抖音式，始终固定在底部） */
+    /* @ 提及：输入 @ 弹出候选用户 */
+    const mentionOpen = ref(false);
+    const mentionItems = ref([]);
+    const mentionIndex = ref(0);
+    const mentionStart = ref(0);
+    let mentionSeq = 0;
+    let mentionTimer = 0;
+    function closeMention() {
+      window.clearTimeout(mentionTimer);
+      mentionOpen.value = false;
+      mentionItems.value = [];
+      mentionIndex.value = 0;
+    }
+    async function loadMentionUsers(query) {
+      const seq = ++mentionSeq;
+      try {
+        const users = await searchUsers(query);
+        if (seq !== mentionSeq) return;
+        mentionItems.value = users || [];
+        mentionIndex.value = 0;
+        mentionOpen.value = mentionItems.value.length > 0;
+      } catch (error) {
+        if (seq === mentionSeq) closeMention();
+      }
+    }
+    function detectMention(el) {
+      const trigger = findMentionTrigger(el.value, el.selectionStart);
+      if (!trigger) { closeMention(); return; }
+      mentionStart.value = trigger.start;
+      window.clearTimeout(mentionTimer);
+      mentionTimer = window.setTimeout(function () { loadMentionUsers(trigger.query); }, 160);
+    }
+    function onDockInput(event) {
+      replyError.value = '';
+      detectMention(event.target);
+    }
+    function onDockBlur() {
+      window.setTimeout(function () { closeMention(); }, 160);
+    }
+    function pickMention(user) {
+      if (!user) return;
+      const el = document.querySelector('.comment-dock-input');
+      const cursor = el ? el.selectionStart : replyForm.content.length;
+      const res = insertMention(replyForm.content, mentionStart.value, cursor, user.username);
+      replyForm.content = res.text;
+      closeMention();
+      nextTick(function () {
+        if (!el) return;
+        el.focus();
+        el.setSelectionRange(res.cursor, res.cursor);
+      });
+    }
     function onDockKeydown(event) {
+      if (mentionOpen.value && mentionItems.value.length) {
+        if (event.key === 'ArrowDown') { event.preventDefault(); mentionIndex.value = (mentionIndex.value + 1) % mentionItems.value.length; return; }
+        if (event.key === 'ArrowUp') { event.preventDefault(); mentionIndex.value = (mentionIndex.value - 1 + mentionItems.value.length) % mentionItems.value.length; return; }
+        if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); pickMention(mentionItems.value[mentionIndex.value]); return; }
+        if (event.key === 'Escape') { event.preventDefault(); closeMention(); return; }
+      }
+      if (event.key !== 'Enter') return;
       if (event.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       submitReply();
@@ -360,7 +488,13 @@ export default {
       navigate(forumId ? '/forum/' + forumId : '/');
     }
 
-    onMounted(load);
+    onMounted(function () {
+      load();
+      document.addEventListener('click', onShareDocClick);
+    });
+    onBeforeUnmount(function () {
+      document.removeEventListener('click', onShareDocClick);
+    });
 
     return {
       session: session,
@@ -378,6 +512,19 @@ export default {
       replySubmitting: replySubmitting,
       replyThreads: replyThreads,
       onDockKeydown: onDockKeydown,
+      onDockInput: onDockInput,
+      onDockBlur: onDockBlur,
+      mentionOpen: mentionOpen,
+      mentionItems: mentionItems,
+      mentionIndex: mentionIndex,
+      pickMention: pickMention,
+      shareOpen: shareOpen,
+      shareWrapRef: shareWrapRef,
+      shareUrl: shareUrl,
+      canNativeShare: canNativeShare,
+      toggleShareMenu: toggleShareMenu,
+      copyShareLink: copyShareLink,
+      nativeShare: nativeShare,
       threadPreviewLink: threadPreviewLink,
       toggleReplies: toggleReplies,
       isRepliesExpanded: isRepliesExpanded,
@@ -416,6 +563,23 @@ export default {
         <div class="detail-topbar">
           <a class="ghost-btn" :href="forumHref"><UiIcon name="back" :size="18" /><span>{{ forumName ? ('返回' + forumName) : '返回论坛' }}</span></a>
           <div class="detail-actions">
+            <div class="share-wrap" ref="shareWrapRef">
+              <button class="ghost-btn" type="button" aria-haspopup="menu" :aria-expanded="shareOpen ? 'true' : 'false'" @click.stop="toggleShareMenu">
+                <UiIcon name="send" :size="15" /><span>分享</span>
+              </button>
+              <transition name="pop">
+                <div v-if="shareOpen" class="share-menu" role="menu">
+                  <p class="share-menu-title">分享这篇帖子</p>
+                  <div class="share-link">{{ shareUrl }}</div>
+                  <button class="share-item" type="button" role="menuitem" @click.stop="copyShareLink">
+                    <UiIcon name="copy" :size="15" /><span>复制链接</span>
+                  </button>
+                  <button v-if="canNativeShare" class="share-item" type="button" role="menuitem" @click.stop="nativeShare">
+                    <UiIcon name="share" :size="15" /><span>系统分享…</span>
+                  </button>
+                </div>
+              </transition>
+            </div>
             <button v-if="canDelete" class="ghost-btn detail-delete-btn" type="button" @click="openDeleteThread">
               <UiIcon name="trash" :size="17" /><span>删除</span>
             </button>
@@ -587,13 +751,16 @@ export default {
           </section>
 
           <div class="comment-dock" role="region" aria-label="发表评论">
+              <div v-if="mentionOpen && mentionItems.length" class="mention-pop mention-pop--up" role="listbox" aria-label="选择要 @ 的同学">
+                <button v-for="(u, i) in mentionItems" :key="u.id" type="button" class="mention-item" :class="{ active: i === mentionIndex }" role="option" :aria-selected="i === mentionIndex ? 'true' : 'false'" @mousedown.prevent @click="pickMention(u)">@{{ u.username }}</button>
+              </div>
               <template v-if="session">
                 <div v-if="replyParent" class="comment-dock-target">
                   <span>回复 <strong>{{ replyParent.authorName || '匿名同学' }}</strong></span>
                   <button class="text-btn" type="button" @click="cancelReply">取消</button>
                 </div>
                 <div class="comment-dock-row">
-                  <input v-model="replyForm.content" class="comment-dock-input" type="text" maxlength="2000" placeholder="写下你的评论……" aria-label="评论内容" @input="replyError = ''" @keydown.enter="onDockKeydown" />
+                  <input v-model="replyForm.content" class="comment-dock-input" type="text" maxlength="2000" placeholder="写下你的评论……（输入 @ 可以提及同学）" aria-label="评论内容" @input="onDockInput" @blur="onDockBlur" @keydown="onDockKeydown" />
                   <label class="comment-dock-anon">
                     <input v-model="replyForm.isAnonymous" type="checkbox" />
                     <span>匿名</span>

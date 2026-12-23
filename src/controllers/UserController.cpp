@@ -1,11 +1,14 @@
 #include "controllers/UserController.hpp"
 #include "common/Response.hpp"
+#include "common/Time.hpp"
 #include "service/UserService.hpp"
 #include "models/User.hpp"
 #include <cstdint>
 #include <exception>
 #include <json/value.h>
 #include <string>
+#include <algorithm>
+#include <cctype>
 
 
 void UserController::getUserDetail(const drogon::HttpRequestPtr &req, Callback &&callback, int64_t userId){
@@ -28,7 +31,6 @@ void UserController::getUserDetail(const drogon::HttpRequestPtr &req, Callback &
 }
 
 void UserController::getPublicUser(const drogon::HttpRequestPtr &req, Callback &&callback, int64_t userId){
-    (void)req;
     if (userId <= 0) { callback(Response::notFound("用户不存在")); return; }
     try {
         auto user = db_.users().findById(userId);
@@ -36,6 +38,12 @@ void UserController::getPublicUser(const drogon::HttpRequestPtr &req, Callback &
         UserService svc(db_);
         auto item = svc.getUserDetail(userId);
         if (!item.has_value()) { callback(Response::notFound("用户不存在")); return; }
+        int64_t viewerId = 0;
+        if (req && req->attributes()->find("userId")) {
+            try { viewerId = std::stoll(req->attributes()->get<std::string>("userId")); } catch (...) { viewerId = 0; }
+        }
+        bool isFollowing = viewerId > 0 && viewerId != userId && db_.users().isFollowing(viewerId, userId);
+        bool followsMe = viewerId > 0 && viewerId != userId && db_.users().isFollowing(userId, viewerId);
         Json::Value res;
         res["id"] = (Json::Int64)item->id;
         res["username"] = item->username;
@@ -43,9 +51,45 @@ void UserController::getPublicUser(const drogon::HttpRequestPtr &req, Callback &
         res["role"] = item->role;
         res["createdAt"] = (Json::Int64)item->createdAt;
         res["avatarUrl"] = item->avatarUrl;
+        res["isFollowing"] = isFollowing;
+        res["followsMe"] = followsMe;
+        res["isMutual"] = isFollowing && followsMe;
+        res["followerCount"] = (Json::Int64)db_.users().countFollowers(userId);
+        res["followingCount"] = (Json::Int64)db_.users().countFollowing(userId);
         callback(Response::ok(res));
     } catch (const std::exception& e) {
         callback(Response::notFound(e.what()));
+    }
+}
+
+void UserController::toggleFollow(const drogon::HttpRequestPtr& req, Callback&& callback, int64_t targetId) {
+    try {
+        int64_t userId = 0;
+        if (req && req->attributes()->find("userId")) {
+            try { userId = std::stoll(req->attributes()->get<std::string>("userId")); } catch (...) { userId = 0; }
+        }
+        if (userId <= 0) { callback(Response::unauthorized()); return; }
+        if (targetId <= 0) { callback(Response::notFound("用户不存在")); return; }
+        if (targetId == userId) { callback(Response::badRequest("不能关注自己")); return; }
+        auto target = db_.users().findById(targetId);
+        if (!target || target->id == 0 || target->status == 2) { callback(Response::notFound("用户不存在")); return; }
+
+        bool following = db_.users().isFollowing(userId, targetId);
+        if (following) db_.users().removeFollow(userId, targetId);
+        else db_.users().insertFollow(userId, targetId, timeutil::now());
+        following = !following;
+
+        bool followsMe = db_.users().isFollowing(targetId, userId);
+        Json::Value res;
+        res["following"] = following;
+        res["followsMe"] = followsMe;
+        res["mutual"] = following && followsMe;
+        res["followerCount"] = (Json::Int64)db_.users().countFollowers(targetId);
+        res["followingCount"] = (Json::Int64)db_.users().countFollowing(targetId);
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        LOG_ERROR << "toggleFollow error: " << e.what();
+        callback(Response::internalError());
     }
 }
 
@@ -124,5 +168,27 @@ void UserController::modifyBio(const drogon::HttpRequestPtr &req,Callback &&call
         LOG_WARN << "modifyBio failed: userId=" << userId
                  << ", err=" << e.what();
         callback(Response::badRequest(e.what()));
+    }
+}
+void UserController::searchUsers(const drogon::HttpRequestPtr& req, Callback&& callback) {
+    try {
+        std::string kw = req->getParameter("keyword");
+        kw.erase(kw.begin(), std::find_if(kw.begin(), kw.end(), [](unsigned char c) { return !std::isspace(c); }));
+        while (!kw.empty() && std::isspace(static_cast<unsigned char>(kw.back()))) kw.pop_back();
+        if (kw.size() > 30) kw = kw.substr(0, 30);
+        Json::Value arr(Json::arrayValue);
+        auto users = db_.users().searchByUsername(kw, 8);
+        for (const auto& u : users) {
+            Json::Value v;
+            v["id"] = (Json::Int64)u.id;
+            v["username"] = u.username;
+            arr.append(v);
+        }
+        Json::Value res;
+        res["users"] = arr;
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        LOG_ERROR << "searchUsers error: " << e.what();
+        callback(Response::internalError());
     }
 }
