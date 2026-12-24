@@ -3,6 +3,7 @@ import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { listForums } from '../services/forums.js';
 import { createThread } from '../services/threads.js';
+import { renderMarkdown } from '../core/markdown.js';
 import { searchUsers } from '../services/user.js';
 import { findMentionTrigger, insertMention } from '../core/mention.js';
 
@@ -30,6 +31,88 @@ export default {
       general: ''
     });
     const submitting = ref(false);
+
+    /* Markdown 编辑器 */
+    const mdMode = ref('split');
+    const mdCollapsed = ref(false);
+    const mdTextarea = ref(null);
+    const fileInput = ref(null);
+    const localImages = ref([]);
+    const tagOptions = ['日常', '求助', '分享', '吐槽', '活动', '学习'];
+    const selectedTags = ref([]);
+    let imageSeq = 0;
+    const contentPreviewHtml = computed(function () {
+      return renderMarkdown(form.content);
+    });
+    function toggleTag(tag) {
+      const index = selectedTags.value.indexOf(tag);
+      if (index >= 0) selectedTags.value.splice(index, 1);
+      else if (selectedTags.value.length >= 4) showToast('最多选择 4 个标签', 'info');
+      else selectedTags.value.push(tag);
+    }
+    function applyEdit(before, after, placeholder) {
+      const el = mdTextarea.value;
+      const value = form.content;
+      const start = el ? el.selectionStart : value.length;
+      const end = el ? el.selectionEnd : value.length;
+      const selected = value.slice(start, end) || placeholder || '';
+      const next = value.slice(0, start) + before + selected + after + value.slice(end);
+      if (next.length > 20000) { showToast('正文不能超过 20000 字', 'error'); return; }
+      form.content = next;
+      nextTick(function () {
+        if (!el) return;
+        el.focus();
+        const pos = start + before.length + selected.length;
+        el.setSelectionRange(pos, pos);
+      });
+    }
+    function prefixLine(prefix) {
+      const el = mdTextarea.value;
+      const value = form.content;
+      const pos = el ? el.selectionStart : value.length;
+      const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+      const next = value.slice(0, lineStart) + prefix + value.slice(lineStart);
+      if (next.length > 20000) return;
+      form.content = next;
+      nextTick(function () { if (!el) return; el.focus(); const p2 = pos + prefix.length; el.setSelectionRange(p2, p2); });
+    }
+    function pickImage() {
+      if (fileInput.value) { fileInput.value.value = ''; fileInput.value.click(); }
+    }
+    function onPickFiles(event) {
+      const files = Array.from((event.target && event.target.files) || []);
+      files.slice(0, 4).forEach(function (file) {
+        if (!/^image\//.test(file.type)) return;
+        if (file.size > 2 * 1024 * 1024) { showToast('图片不能超过 2MB', 'error'); return; }
+        const reader = new FileReader();
+        reader.onload = function () {
+          localImages.value.push({ id: ++imageSeq, name: file.name, dataUrl: String(reader.result || '') });
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    function removeLocalImage(id) {
+      localImages.value = localImages.value.filter(function (img) { return img.id !== id; });
+    }
+    function insertImageUrl() {
+      const url = window.prompt('输入图片链接（https://...）');
+      if (!url) return;
+      const clean = url.trim();
+      if (!/^(https?:\/\/|data:image\/)/i.test(clean)) { showToast('请输入 http(s) 图片链接', 'error'); return; }
+      applyEdit('![图片](', ')', clean);
+      const el = mdTextarea.value;
+      if (el) nextTick(function () { el.focus(); });
+    }
+    const mdTools = [
+      { id: 'heading', title: '标题', icon: 'heading', run: function () { prefixLine('## '); } },
+      { id: 'bold', title: '粗体', icon: 'bold', run: function () { applyEdit('**', '**', '粗体文字'); } },
+      { id: 'italic', title: '斜体', icon: 'italic', run: function () { applyEdit('*', '*', '斜体文字'); } },
+      { id: 'quote', title: '引用', icon: 'quote', run: function () { prefixLine('> '); } },
+      { id: 'code', title: '行内代码', icon: 'code', run: function () { applyEdit('`', '`', 'code'); } },
+      { id: 'codeblock', title: '代码块', icon: 'external', run: function () { applyEdit('\n```\n', '\n```\n', '代码'); } },
+      { id: 'list', title: '列表', icon: 'list', run: function () { prefixLine('- '); } },
+      { id: 'link', title: '链接', icon: 'at', run: function () { applyEdit('[', '](https://)', '链接文字'); } }
+    ];
 
     /* @ 提及：正文里输入 @ 弹出候选用户 */
     const mentionOpen = ref(false);
@@ -175,10 +258,15 @@ export default {
 
       submitting.value = true;
       try {
+        let finalContent = form.content;
+        if (selectedTags.value.length) {
+          finalContent = finalContent.replace(/\s*$/, '') + '\n\n' + selectedTags.value.map(function (t) { return '#' + t; }).join(' ');
+        }
+        if (finalContent.length > 20000) { showToast('正文加上标签后超过 20000 字', 'error'); return; }
         const data = await createThread({
           forumId: Number(form.forumId),
           title: form.title.trim(),
-          content: form.content,
+          content: finalContent,
           isAnonymous: loggedIn.value ? !!form.isAnonymous : true,
           attachmentIds: []
         });
@@ -222,6 +310,20 @@ export default {
       onContentInput: onContentInput,
       onContentBlur: onContentBlur,
       onContentKeydown: onContentKeydown,
+      mdMode: mdMode,
+      mdCollapsed: mdCollapsed,
+      mdTextarea: mdTextarea,
+      fileInput: fileInput,
+      localImages: localImages,
+      tagOptions: tagOptions,
+      selectedTags: selectedTags,
+      contentPreviewHtml: contentPreviewHtml,
+      toggleTag: toggleTag,
+      pickImage: pickImage,
+      onPickFiles: onPickFiles,
+      removeLocalImage: removeLocalImage,
+      insertImageUrl: insertImageUrl,
+      mdTools: mdTools,
       pickContentMention: pickContentMention
     };
   },
@@ -301,16 +403,59 @@ export default {
 
               <div class="form-field" :class="{ hasError: errors.content }">
                 <div class="field-label-row">
-                  <label for="compose-content">正文</label>
+                  <label for="compose-content">正文 · 支持 Markdown</label>
                   <span class="char-counter">{{ form.content.length }}/20000</span>
                 </div>
                 <div class="mention-wrap">
-                  <textarea id="compose-content" v-model="form.content" class="textarea" rows="10" maxlength="20000" placeholder="写下你想说的内容……（输入 @ 可以提及同学）" @input="onContentInput" @blur="onContentBlur" @keydown="onContentKeydown"></textarea>
+                  <div class="md-editor">
+                    <div class="md-toolbar">
+                      <button v-for="tool in mdTools" :key="tool.id" class="md-tool" type="button" :title="tool.title" :aria-label="tool.title" @click="tool.run()"><UiIcon :name="tool.icon" :size="16" /></button>
+                      <button class="md-tool" type="button" title="插入图片链接" aria-label="插入图片链接" @click="insertImageUrl"><UiIcon name="image" :size="16" /></button>
+                      <span class="md-toolbar-spacer"></span>
+                      <div class="md-mode" role="tablist" aria-label="编辑模式">
+                        <button type="button" role="tab" :aria-selected="mdMode === 'edit' ? 'true' : 'false'" :class="{ active: mdMode === 'edit' }" @click="mdMode = 'edit'">编辑</button>
+                        <button type="button" role="tab" :aria-selected="mdMode === 'split' ? 'true' : 'false'" :class="{ active: mdMode === 'split' }" @click="mdMode = 'split'">分栏</button>
+                        <button type="button" role="tab" :aria-selected="mdMode === 'preview' ? 'true' : 'false'" :class="{ active: mdMode === 'preview' }" @click="mdMode = 'preview'">预览</button>
+                      </div>
+                    </div>
+                    <div class="md-body" :class="{ split: mdMode === 'split' }" v-show="!mdCollapsed">
+                      <textarea v-show="mdMode !== 'preview'" id="compose-content" ref="mdTextarea" v-model="form.content" rows="9" maxlength="20000" placeholder="写下你想说的内容……支持 Markdown，输入 @ 可以提及同学" @input="onContentInput" @blur="onContentBlur" @keydown="onContentKeydown"></textarea>
+                      <div v-show="mdMode !== 'edit'" class="md-preview">
+                        <template v-if="form.content.trim()"><div v-html="contentPreviewHtml"></div></template>
+                        <p v-else class="md-empty">实时预览会显示在这里…</p>
+                        <div v-if="localImages.length" class="img-preview-row">
+                          <div v-for="img in localImages" :key="img.id" class="img-preview-item">
+                            <img :src="img.dataUrl" :alt="img.name" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <button class="md-collapse-toggle" type="button" @click="mdCollapsed = !mdCollapsed"><UiIcon :name="mdCollapsed ? 'chevronDown' : 'chevronUp'" :size="14" /><span>{{ mdCollapsed ? '展开编辑器' : '收起编辑器' }}</span></button>
+                  </div>
+                  <input ref="fileInput" type="file" accept="image/*" multiple class="sr-only" aria-hidden="true" tabindex="-1" @change="onPickFiles" />
+                  <div v-if="localImages.length" class="img-preview-row">
+                    <div v-for="img in localImages" :key="'l' + img.id" class="img-preview-item">
+                      <img :src="img.dataUrl" :alt="img.name" />
+                      <button type="button" aria-label="移除图片" @click="removeLocalImage(img.id)">✕</button>
+                    </div>
+                  </div>
+                  <p v-if="localImages.length" class="form-hint">本地图片仅作预览（服务端暂未开放上传），发帖可用图片链接插入 Markdown。</p>
                   <div v-if="mentionOpen && mentionItems.length" class="mention-pop mention-pop--down" role="listbox" aria-label="选择要 @ 的同学">
                     <button v-for="(u, i) in mentionItems" :key="u.id" type="button" class="mention-item" :class="{ active: i === mentionIndex }" role="option" :aria-selected="i === mentionIndex ? 'true' : 'false'" @mousedown.prevent @click="pickContentMention(u)">@{{ u.username }}</button>
                   </div>
                 </div>
                 <transition name="field-error"><p v-if="errors.content" class="field-error">{{ errors.content }}</p></transition>
+              </div>
+
+              <div class="form-field">
+                <div class="field-label-row">
+                  <label>标签</label>
+                  <span class="char-counter">{{ selectedTags.length }}/4</span>
+                </div>
+                <div class="tag-picker">
+                  <button v-for="tag in tagOptions" :key="tag" type="button" class="tag-chip" :class="{ active: selectedTags.indexOf(tag) >= 0 }" @click="toggleTag(tag)">#{{ tag }}</button>
+                </div>
+                <p class="form-hint">选中的标签会以 #标签 形式附在正文末尾，发帖后显示为标签。</p>
               </div>
 
               <label v-if="loggedIn" class="remember-row">

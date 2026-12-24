@@ -2,6 +2,8 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'v
 import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { firstLink } from '../core/linkify.js';
+import { renderMarkdown } from '../core/markdown.js';
+import { burstParticles } from '../core/fx.js';
 import { findMentionTrigger, insertMention } from '../core/mention.js';
 import { searchUsers } from '../services/user.js';
 import { initialOf, timeAgo, formatDateTime, stripAttachmentTokens, avatarTone } from '../core/utils.js';
@@ -201,6 +203,19 @@ export default {
       return thread.value ? stripAttachmentTokens(thread.value.content) : '';
     });
     const threadPreviewLink = computed(function () { return firstLink(displayContent.value); });
+    const contentHtml = computed(function () { return renderMarkdown(displayContent.value); });
+    async function onContentClick(event) {
+      const target = event.target && event.target.closest ? event.target.closest('[data-mention]') : null;
+      if (!target) return;
+      const name = target.getAttribute('data-mention') || '';
+      if (!name) return;
+      try {
+        const users = await searchUsers(name);
+        const exact = (users || []).find(function (u) { return String(u.username).toLowerCase() === name.toLowerCase(); });
+        if (exact) { navigate('/user/' + exact.id); return; }
+      } catch (error) { /* ignore */ }
+      showToast('没有找到用户 @' + name, 'info');
+    }
     const attachments = computed(function () {
       return thread.value && Array.isArray(thread.value.attachments) ? thread.value.attachments : [];
     });
@@ -371,6 +386,10 @@ export default {
         const result = await toggleLike(threadId.value);
         thread.value.isLiked = !!result.liked;
         thread.value.likeCount = Number(result.likeCount || 0);
+        if (result.liked) {
+          const btn = document.querySelector('.thread-actions .action-btn[aria-label*="点赞"] .ui-icon') || document.querySelector('.thread-actions .action-btn');
+          burstParticles(btn, { count: 12 });
+        }
       } catch (requestError) {
         if (requestError && requestError.status === 401) {
           showToast('登录已过期，请重新登录', 'info');
@@ -526,6 +545,8 @@ export default {
       copyShareLink: copyShareLink,
       nativeShare: nativeShare,
       threadPreviewLink: threadPreviewLink,
+      contentHtml: contentHtml,
+      onContentClick: onContentClick,
       toggleReplies: toggleReplies,
       isRepliesExpanded: isRepliesExpanded,
       likeBusy: likeBusy,
@@ -626,7 +647,7 @@ export default {
             </header>
 
             <h1 class="thread-detail-title">{{ thread.title }}</h1>
-            <div class="thread-content"><LinkText :text="displayContent" /></div>
+            <div class="thread-content md-preview" v-html="contentHtml" @click="onContentClick"></div>
             <LinkPreview v-if="threadPreviewLink" :url="threadPreviewLink" />
 
             <div v-if="attachments.length" class="attachment-grid">

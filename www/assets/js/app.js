@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { route } from './core/router.js';
 import ForumHome from './pages/ForumHome.js';
 import ForumDetail from './pages/ForumDetail.js';
@@ -9,6 +9,7 @@ import UserProfile from './pages/UserProfile.js';
 import SearchPage from './pages/SearchPage.js';
 import AuthPage from './pages/AuthPage.js';
 import NotFound from './pages/NotFound.js';
+import { drawerOpen, closeDrawer } from './core/ui.js';
 import MessagesPage from './pages/MessagesPage.js';
 import NotificationsPage from './pages/NotificationsPage.js';
 
@@ -34,14 +35,19 @@ const App = {
       return route.path;
     });
 
+    watch(function () { return route.path; }, function () { closeDrawer(); });
+
     return {
+      drawerOpen: drawerOpen,
+      closeDrawer: closeDrawer,
       route: route,
       currentView: currentView,
       viewKey: viewKey
     };
   },
   template: `
-    <div class="app-root">
+    <div class="app-root" :class="{ 'is-auth': route.path === '/auth', 'drawer-open': drawerOpen }">
+      <button class="drawer-backdrop" type="button" aria-label="关闭菜单" @click="closeDrawer"></button>
       <TopBar />
       <transition name="page" mode="out-in">
         <component :is="currentView" :key="viewKey" :route="route" />
@@ -50,6 +56,7 @@ const App = {
       <BackToTop />
       <MobileNav />
       <ToastStack />
+      <ImageLightbox />
     </div>
   `
 };

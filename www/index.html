@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#1d9bf0">
+  <meta name="theme-color" content="#07080c">
   <meta name="description" content="南浔高级中学校园墙——记录校园里的每一份热爱">
   <title>南浔高级中学校园墙</title>
   <link rel="icon" href="./favicon.ico" sizes="any">
@@ -15,26 +15,25 @@
   <script>
     (function () {
       try {
-        var t = localStorage.getItem('cw.theme');
-        if (t !== 'dark' && t !== 'light') {
-          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        }
+        var t = localStorage.getItem('cw.theme2');
+        if (t !== 'dark' && t !== 'light') t = 'dark';
         document.documentElement.setAttribute('data-theme', t);
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./assets/css/base.css">
-  <link rel="stylesheet" href="./assets/css/layout.css">
-  <link rel="stylesheet" href="./assets/css/components.css">
-  <link rel="stylesheet" href="./assets/css/pages.css">
-  <link rel="stylesheet" href="./assets/css/auth.css">
-  <link rel="stylesheet" href="./assets/css/polish.css">
-  <link rel="stylesheet" href="./assets/css/effects.css">
-  <link rel="stylesheet" href="./assets/css/settings.css">
-  <link rel="stylesheet" href="./assets/css/profile.css">
-  <link rel="stylesheet" href="./assets/css/calm.css">
-  <link rel="stylesheet" href="./assets/css/responsive.css">
-  <link rel="stylesheet" href="./assets/css/dark.css">
+  <link rel="stylesheet" href="./assets/css/base.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/layout.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/components.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/pages.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/auth.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/polish.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/effects.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/settings.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/profile.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/calm.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/responsive.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/dark.css?v=20261225">
+  <link rel="stylesheet" href="./assets/css/theme.css?v=20261225">
   <script type="importmap">
     {
       "imports": {
@@ -53,6 +52,6 @@
   <noscript>
     <div class="noscript">请开启 JavaScript 后再访问南浔高级中学校园墙。</div>
   </noscript>
-  <script type="module" src="./assets/js/main.js"></script>
+  <script type="module" src="./assets/js/main.js?v=20261225"></script>
 </body>
 </html>

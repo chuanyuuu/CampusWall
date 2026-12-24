@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-const STORAGE_KEY = 'cw.theme';
+const STORAGE_KEY = 'cw.theme2';
 const media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 function storedTheme() {
@@ -17,7 +17,7 @@ function systemTheme() {
 }
 
 function resolveTheme() {
-  return storedTheme() || systemTheme();
+  return storedTheme() || 'dark';
 }
 
 export const currentTheme = ref(resolveTheme());
@@ -25,7 +25,7 @@ export const currentTheme = ref(resolveTheme());
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f1419' : '#1d9bf0');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#07080c' : '#eef0f7');
 }
 
 export function initTheme() {
@@ -33,7 +33,6 @@ export function initTheme() {
   if (media) {
     const onChange = function () {
       if (storedTheme()) return;
-      currentTheme.value = systemTheme();
       applyTheme(currentTheme.value);
     };
     if (media.addEventListener) media.addEventListener('change', onChange);

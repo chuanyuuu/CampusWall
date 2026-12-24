@@ -36,6 +36,43 @@ export default {
       forums.value.forEach(function (forum) { map[String(forum.id)] = forum.name; });
       return map;
     });
+    const isHotView = computed(function () { return !!(props.route && props.route.query && props.route.query.sort === 'hot'); });
+    const isFollowingView = computed(function () { return !!(props.route && props.route.query && props.route.query.tab === 'following'); });
+    const displayThreads = computed(function () {
+      if (!isHotView.value) return threads.value;
+      return threads.value.slice().sort(function (a, b) {
+        return ((b.likeCount || 0) * 3 + (b.replyCount || 0) * 2) - ((a.likeCount || 0) * 3 + (a.replyCount || 0) * 2);
+      });
+    });
+    const hotThreads = computed(function () {
+      return threads.value.slice().sort(function (a, b) {
+        return ((b.likeCount || 0) * 3 + (b.replyCount || 0) * 2) - ((a.likeCount || 0) * 3 + (a.replyCount || 0) * 2);
+      }).slice(0, 6);
+    });
+    const hotTrack = ref(null);
+    function scrollHot(dir) {
+      const el = hotTrack.value;
+      if (el) el.scrollBy({ left: dir * 240, behavior: 'smooth' });
+    }
+    const greeting = computed(function () {
+      const hour = new Date().getHours();
+      const hello = hour < 6 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
+      const user = session.value && session.value.user ? (session.value.user.username || '同学') : '';
+      return user ? (hello + '，' + user) : (hello + '，同学');
+    });
+    const hourLine = computed(function () {
+      const hour = new Date().getHours();
+      if (hour < 6) return '校园墙还亮着，看看大家在聊什么。';
+      if (hour < 11) return '新的一天，来看看校园里有什么新鲜事。';
+      if (hour < 14) return '午休时间，刷刷帖子和同学们聊两句。';
+      if (hour < 18) return '今天校园里又发生了什么？一起来看看。';
+      return '晚上好，来校园墙逛逛吧。';
+    });
+    const todayText = computed(function () {
+      const d = new Date();
+      const week = ['日', '一', '二', '三', '四', '五', '六'][d.getDay()];
+      return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 星期' + week;
+    });
 
     /* 新帖提示条：定时看一眼最新列表，有新帖就在顶部提示 */
     const newHintCount = ref(0);
@@ -187,6 +224,15 @@ export default {
       session: session,
       activeTab: activeTab,
       forumNames: forumNames,
+      isHotView: isHotView,
+      isFollowingView: isFollowingView,
+      displayThreads: displayThreads,
+      hotThreads: hotThreads,
+      hotTrack: hotTrack,
+      scrollHot: scrollHot,
+      greeting: greeting,
+      hourLine: hourLine,
+      todayText: todayText,
       showCreateForum: showCreateForum,
       deleteTarget: deleteTarget,
       isAdmin: isAdmin,
@@ -210,6 +256,33 @@ export default {
         <SideBar />
 
         <main class="center-column">
+          <section v-if="activeTab === 'latest' && !isFollowingView" class="welcome-hero reveal">
+            <span class="welcome-kicker"><UiIcon name="sparkles" :size="13" /><span>{{ todayText }}</span></span>
+            <h1 class="welcome-title">{{ greeting }} 👋</h1>
+            <p class="welcome-sub">{{ hourLine }}</p>
+            <div class="welcome-actions">
+              <a class="btn btn-primary btn-sm" href="#/new"><UiIcon name="edit" :size="15" /><span>发布帖子</span></a>
+              <a class="btn btn-sm" href="#/?tab=forums"><UiIcon name="grid" :size="15" /><span>逛逛版块</span></a>
+            </div>
+          </section>
+
+          <section v-if="activeTab === 'latest' && !isHotView && !isFollowingView && hotThreads.length" class="hot-carousel reveal">
+            <div class="hot-head">
+              <h3><UiIcon name="flame" :size="15" /><span>热门话题</span></h3>
+              <div class="hot-arrows">
+                <button class="hot-arrow" type="button" aria-label="向左滚动" @click="scrollHot(-1)"><UiIcon name="chevronLeft" :size="15" /></button>
+                <button class="hot-arrow" type="button" aria-label="向右滚动" @click="scrollHot(1)"><UiIcon name="chevronRight" :size="15" /></button>
+              </div>
+            </div>
+            <div class="hot-track" ref="hotTrack">
+              <a v-for="(t, i) in hotThreads" :key="t.id" class="hot-card" :href="'#/thread/' + t.id">
+                <div class="hot-rank">#{{ i + 1 }} 热门</div>
+                <div class="hot-title">{{ t.title }}</div>
+                <div class="hot-meta"><span>{{ t.likeCount || 0 }} 赞</span><span>{{ t.replyCount || 0 }} 评论</span></div>
+              </a>
+            </div>
+          </section>
+
           <div class="feed-tabs" role="tablist" aria-label="首页分类">
             <a class="feed-tab" :class="{ active: activeTab === 'latest' }" href="#/" role="tab" :aria-selected="activeTab === 'latest' ? 'true' : 'false'">
               <UiIcon name="sparkles" :size="17" /><span>最新</span>
@@ -227,6 +300,13 @@ export default {
           </transition>
 
           <template v-if="activeTab === 'latest'">
+            <div v-if="isFollowingView" class="state-card empty-state">
+              <span class="state-icon"><UiIcon name="users" :size="28" /></span>
+              <h3 class="state-title">关注内容</h3>
+              <p class="state-text">去同学的主页点「关注」，互相关注后就能在这里看到他们的动态（演示版）。</p>
+              <a class="btn btn-primary" href="#/search">去发现同学</a>
+            </div>
+            <template v-else>
             <div v-if="!session" class="guest-banner">
               <span class="guest-banner-icon"><UiIcon name="sparkles" :size="20" /></span>
               <div class="guest-banner-text">
@@ -256,7 +336,7 @@ export default {
 
             <template v-else-if="threads.length">
               <div class="post-list">
-                <ThreadCard v-for="thread in threads" :key="thread.id" :thread="thread" :forum-name="forumNames[String(thread.forumId)] || ''" />
+                <ThreadCard v-for="(thread, index) in displayThreads" :key="thread.id" :thread="thread" :index="index" :forum-name="forumNames[String(thread.forumId)] || ''" />
               </div>
               <div v-if="loadingMore" class="infinite-loading" role="status" aria-live="polite">
                 <span class="spinner spinner--blue" aria-hidden="true"></span>
@@ -271,6 +351,7 @@ export default {
               <p class="state-text">来发布第一条校园动态，让校园墙热闹起来吧。</p>
               <a class="btn btn-primary" href="#/new">发布帖子</a>
             </div>
+            </template>
           </template>
 
           <template v-else>

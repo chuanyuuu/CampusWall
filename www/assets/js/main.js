@@ -4,6 +4,9 @@ import { initRouter } from './core/router.js';
 import { initStore } from './core/store.js';
 import { initTheme } from './core/theme.js';
 import { initRealtime } from './core/ws.js';
+import { initButtonRipple } from './core/ripple.js';
+import { initRevealObserver, initGlobalImageZoom } from './core/fx.js';
+import ImageLightbox from './components/ImageLightbox.js';
 import { getSession, tokenClaims, clearSession } from './core/storage.js';
 import { refreshSession } from './core/http.js';
 
@@ -44,11 +47,15 @@ app.component('DeleteThreadModal', DeleteThreadModal);
 app.component('BackToTop', BackToTop);
 app.component('LinkText', LinkText);
 app.component('LinkPreview', LinkPreview);
+app.component('ImageLightbox', ImageLightbox);
 
 initTheme();
 initStore();
 initRouter();
 initRealtime();
+initButtonRipple();
+initRevealObserver();
+initGlobalImageZoom();
 
 (async function bootstrap() {
   try {
