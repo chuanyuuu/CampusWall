@@ -4,22 +4,22 @@
 # generates config/secrets, and enables systemd services.
 #
 # Usage:
-#   curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.2/install.sh -o install.sh
+#   curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.3/install.sh -o install.sh
 #   sudo bash install.sh
 #
 # Optional overrides:
 #   PUBLIC_PORT=80 BACKEND_PORT=8081 MINIO_PORT=9000 MINIO_CONSOLE_PORT=9001 \
-#   MINIO_BUCKET=campus-wall INSTALL_DIR=/opt/campuswall RELEASE_TAG=v1.0.2
+#   MINIO_BUCKET=campus-wall INSTALL_DIR=/opt/campuswall RELEASE_TAG=v1.0.3
 #
 # Already uploaded the release archive / MinIO binary by hand? Use local files:
-#   sudo LOCAL_ARCHIVE=/path/CampusWall-v1.0.2-amd64.tar.gz bash install.sh
-#   sudo MINIO_BINARY=/path/minio LOCAL_ARCHIVE=/path/CampusWall-v1.0.2-amd64.tar.gz bash install.sh
+#   sudo LOCAL_ARCHIVE=/path/CampusWall-v1.0.3-amd64.tar.gz bash install.sh
+#   sudo MINIO_BINARY=/path/minio LOCAL_ARCHIVE=/path/CampusWall-v1.0.3-amd64.tar.gz bash install.sh
 # LOCAL_ARCHIVE skips the GitHub release-asset download; MINIO_BINARY is used only
 # when /usr/local/bin/minio does not exist yet (a go-installed binary works too).
 
 set -euo pipefail
 
-RELEASE_TAG="${RELEASE_TAG:-v1.0.2}"
+RELEASE_TAG="${RELEASE_TAG:-v1.0.3}"
 REPO="${REPO:-chuanyuuu/CampusWall}"
 INSTALL_DIR="${INSTALL_DIR:-/opt/campuswall}"
 PUBLIC_PORT="${PUBLIC_PORT:-80}"
