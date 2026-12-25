@@ -4,22 +4,22 @@
 # generates config/secrets, and enables systemd services.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/chuanyuuu/CampusWall/v1.0.1/deploy/cloud/install.sh -o install.sh
+#   curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.2/install.sh -o install.sh
 #   sudo bash install.sh
 #
 # Optional overrides:
 #   PUBLIC_PORT=80 BACKEND_PORT=8081 MINIO_PORT=9000 MINIO_CONSOLE_PORT=9001 \
-#   MINIO_BUCKET=campus-wall INSTALL_DIR=/opt/campuswall RELEASE_TAG=v1.0.1
+#   MINIO_BUCKET=campus-wall INSTALL_DIR=/opt/campuswall RELEASE_TAG=v1.0.2
 #
 # Already uploaded the release archive / MinIO binary by hand? Use local files:
-#   sudo LOCAL_ARCHIVE=/path/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
-#   sudo MINIO_BINARY=/path/minio LOCAL_ARCHIVE=/path/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+#   sudo LOCAL_ARCHIVE=/path/CampusWall-v1.0.2-amd64.tar.gz bash install.sh
+#   sudo MINIO_BINARY=/path/minio LOCAL_ARCHIVE=/path/CampusWall-v1.0.2-amd64.tar.gz bash install.sh
 # LOCAL_ARCHIVE skips the GitHub release-asset download; MINIO_BINARY is used only
 # when /usr/local/bin/minio does not exist yet (a go-installed binary works too).
 
 set -euo pipefail
 
-RELEASE_TAG="${RELEASE_TAG:-v1.0.1}"
+RELEASE_TAG="${RELEASE_TAG:-v1.0.2}"
 REPO="${REPO:-chuanyuuu/CampusWall}"
 INSTALL_DIR="${INSTALL_DIR:-/opt/campuswall}"
 PUBLIC_PORT="${PUBLIC_PORT:-80}"
@@ -90,7 +90,7 @@ if [[ -n "$LOCAL_ARCHIVE" ]]; then
     cp "${LOCAL_ARCHIVE}.sha256" "${TMPDIR_CW}/${ASSET_NAME}.sha256"
     (cd "$TMPDIR_CW" && sha256sum -c "${ASSET_NAME}.sha256")
   else
-    log "未找到 ${LOCAL_ARCHIVE}.sha256；跳过自动校验，请确认发行包来源（v1.0.1 的 SHA-256 为 d04ba9c89fda99d58cd47f6bbc2fa590ace8a1afb27dc777dcc00961149eb311）"
+    log "未找到 ${LOCAL_ARCHIVE}.sha256；跳过自动校验，请确认发行包来源，建议保留同目录 .sha256 文件或从 GitHub Release 重新下载"
   fi
   log "使用本地上传的发行包：${LOCAL_ARCHIVE}"
 else
@@ -176,6 +176,7 @@ cfg.setdefault('listeners', [{}])[0].update({
     'https': False,
 })
 custom.setdefault('db', {})['sqlite_path'] = str(Path(install_dir) / 'data' / 'campus.db')
+cfg.setdefault('app', {})['client_max_body_size'] = '120M'
 
 config_path.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 os.chmod(config_path, 0o600)

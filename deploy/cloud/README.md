@@ -4,7 +4,7 @@
 
 1. 安装 nginx、运行时依赖；
 2. 安装 MinIO Community（release `RELEASE.2025-09-07T16-13-09Z`，SHA-256 校验）；
-3. 下载 GitHub Release 资产 `CampusWall-v1.0.1-amd64.tar.gz` 并校验；
+3. 下载 GitHub Release 资产 `CampusWall-v1.0.2-amd64.tar.gz` 并校验；
 4. 解压到 `/opt/campuswall`（保留已有的 `config/config.json` 与数据库）；
 5. 生成随机 JWT secret 与 MinIO root 凭据，写入 `config/config.json` 和 `/etc/default/minio-campuswall`；
 6. 写入并启动 `minio-campuswall.service`、`campuswall.service`、`nginx.service`；
@@ -15,7 +15,7 @@
 在云服务器上以 root 执行：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/chuanyuuu/CampusWall/v1.0.1/deploy/cloud/install.sh -o install.sh
+curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.2/install.sh -o install.sh
 sudo bash install.sh
 ```
 
@@ -35,21 +35,21 @@ sudo PUBLIC_PORT=80 BACKEND_PORT=8081 MINIO_PORT=9000 MINIO_CONSOLE_PORT=9001 \
 - `MINIO_PORT` / `MINIO_CONSOLE_PORT`：MinIO API / Console（默认 9000 / 9001，均为 127.0.0.1）
 - `MINIO_BUCKET`：对象存储 bucket（默认 `campus-wall`）
 - `INSTALL_DIR`：安装目录（默认 `/opt/campuswall`）
-- `RELEASE_TAG`：GitHub Release 标签（默认 `v1.0.1`）
+- `RELEASE_TAG`：GitHub Release 标签（默认 `v1.0.2`）
 
 ## 已经手动上传发行包 / MinIO 二进制
 
-如果已经把 `CampusWall-v1.0.1-amd64.tar.gz` 上传到服务器（例如 `/root/CampusWall-v1.0.1-amd64.tar.gz`），可以让安装脚本直接使用本地文件、跳过 GitHub 发行包下载：
+如果已经把 `CampusWall-v1.0.2-amd64.tar.gz` 上传到服务器（例如 `/root/CampusWall-v1.0.2-amd64.tar.gz`），可以让安装脚本直接使用本地文件、跳过 GitHub 发行包下载：
 
 ```bash
-curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.1/install.sh -o install.sh
-sudo LOCAL_ARCHIVE=/root/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.2/install.sh -o install.sh
+sudo LOCAL_ARCHIVE=/root/CampusWall-v1.0.2-amd64.tar.gz bash install.sh
 ```
 
-- 若同目录还有 `CampusWall-v1.0.1-amd64.tar.gz.sha256`，脚本会自动校验；否则请自行确认 SHA-256 为 `d04ba9c89fda99d58cd47f6bbc2fa590ace8a1afb27dc777dcc00961149eb311`。
+- 若同目录还有 `CampusWall-v1.0.2-amd64.tar.gz.sha256`，脚本会自动校验；否则请自行确认压缩包来自官方 GitHub Release，建议同时下载发布页的 `.sha256` 文件。
 - 如果 `/usr/local/bin/minio` 还不存在，且已另外下载/编译好 MinIO 二进制，可加 `MINIO_BINARY=/path/to/minio`：
   ```bash
-  sudo MINIO_BINARY=/tmp/cw-go-bin/minio LOCAL_ARCHIVE=/root/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+  sudo MINIO_BINARY=/tmp/cw-go-bin/minio LOCAL_ARCHIVE=/root/CampusWall-v1.0.2-amd64.tar.gz bash install.sh
   ```
   （用 `go install` 编译出的二进制也可以；安装脚本只把它拷贝到 `/usr/local/bin/minio`。）
 - 如果 `/usr/local/bin/minio` 已存在，脚本会自动跳过 MinIO 下载。
@@ -84,7 +84,7 @@ sudo LOCAL_ARCHIVE=/root/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
 
   ```bash
   # 重新执行安装脚本会更新程序与静态文件，并尽量保留已有 config 与数据库
-  curl -fsSL https://raw.githubusercontent.com/chuanyuuu/CampusWall/v1.0.1/deploy/cloud/install.sh -o install.sh
+  curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.2/install.sh -o install.sh
   sudo bash install.sh
   sudo systemctl restart campuswall
   ```
@@ -122,3 +122,10 @@ sudo LOCAL_ARCHIVE=/root/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
 - **图片 404 / 无法上传**：确认 MinIO 服务 active、bucket `campus-wall` 已由后端启动时创建，`/opt/campuswall/lib` 存在且 systemd 有 `LD_LIBRARY_PATH`。`curl -I http://127.0.0.1:9000/campus-wall/` 可检查 MinIO 响应。
 - **MinIO 启动失败**：查看 `journalctl -u minio-campuswall -n 80 --no-pager`；确认 `/etc/default/minio-campuswall` 有 `MINIO_ROOT_USER/PASSWORD/VOLUMES/OPTS` 且文件权限 600。
 - **80 端口被占用**：`ss -ltnp | grep ':80 '`；本脚本会移除 nginx 默认站点并接管 80，若服务器已有其他服务请先调整或设置 `PUBLIC_PORT`。
+
+
+## v1.0.2 说明
+
+- 支持发帖上传视频（MP4/WebM/MOV，单个 ≤100MB）与图片（单张 ≤20MB，前端/后端均已放宽）；手机端通过覆盖上传按钮的原生 input 直接唤起文件选择器。
+- 安装脚本会把 `config/config.json` 的 `app.client_max_body_size` 设为 `120M`，nginx 使用 `client_max_body_size 120m`；从旧版升级时重新运行 v1.0.2 的 `install.sh` 即可自动更新这两项并保留已有 config/数据库。
+- 升级前请备份 `/opt/campuswall/config/config.json`、`/opt/campuswall/data/campus.db` 与 MinIO 数据目录。
