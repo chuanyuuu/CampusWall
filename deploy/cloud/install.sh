@@ -10,6 +10,12 @@
 # Optional overrides:
 #   PUBLIC_PORT=80 BACKEND_PORT=8081 MINIO_PORT=9000 MINIO_CONSOLE_PORT=9001 \
 #   MINIO_BUCKET=campus-wall INSTALL_DIR=/opt/campuswall RELEASE_TAG=v1.0.1
+#
+# Already uploaded the release archive / MinIO binary by hand? Use local files:
+#   sudo LOCAL_ARCHIVE=/path/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+#   sudo MINIO_BINARY=/path/minio LOCAL_ARCHIVE=/path/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+# LOCAL_ARCHIVE skips the GitHub release-asset download; MINIO_BINARY is used only
+# when /usr/local/bin/minio does not exist yet (a go-installed binary works too).
 
 set -euo pipefail
 
@@ -21,10 +27,12 @@ BACKEND_PORT="${BACKEND_PORT:-8081}"
 MINIO_PORT="${MINIO_PORT:-9000}"
 MINIO_CONSOLE_PORT="${MINIO_CONSOLE_PORT:-9001}"
 MINIO_BUCKET="${MINIO_BUCKET:-campus-wall}"
+LOCAL_ARCHIVE="${LOCAL_ARCHIVE:-}"
+MINIO_BINARY="${MINIO_BINARY:-}"
 ASSET_NAME="CampusWall-${RELEASE_TAG}-amd64.tar.gz"
 MINIO_VERSION="RELEASE.2025-09-07T16-13-09Z"
-MINIO_URL="https://github.com/minio/minio/releases/download/${MINIO_VERSION}/minio.linux-amd64.${MINIO_VERSION}"
-MINIO_SHA256="7c5bd8512c6e966455b1d198209358b2d191c77a83ab377c4073281065fb855f"
+MINIO_URL="${MINIO_URL:-https://github.com/minio/minio/releases/download/${MINIO_VERSION}/minio.linux-amd64.${MINIO_VERSION}}"
+MINIO_SHA256="${MINIO_SHA256:-7c5bd8512c6e966455b1d198209358b2d191c77a83ab377c4073281065fb855f}"
 CONFIG_DIR="${INSTALL_DIR}/config"
 CONFIG_PATH="${CONFIG_DIR}/config.json"
 ENV_FILE="/etc/default/minio-campuswall"
@@ -56,23 +64,41 @@ apt-get install -y --no-install-recommends \
 
 log "安装 MinIO Community ${MINIO_VERSION} ..."
 if [[ ! -x /usr/local/bin/minio ]]; then
-  curl -fL --retry 3 --retry-delay 2 --silent --show-error -o /tmp/minio.install "$MINIO_URL"
-  echo "${MINIO_SHA256}  /tmp/minio.install" | sha256sum -c -
-  install -m 755 /tmp/minio.install /usr/local/bin/minio
-  rm -f /tmp/minio.install
+  if [[ -n "$MINIO_BINARY" ]]; then
+    [[ -f "$MINIO_BINARY" ]] || fail "MINIO_BINARY 不存在：$MINIO_BINARY"
+    log "使用本地 MinIO 二进制：${MINIO_BINARY}"
+    install -m 755 "$MINIO_BINARY" /usr/local/bin/minio
+  else
+    curl -fL --retry 3 --retry-delay 2 --silent --show-error --connect-timeout 20 --speed-time 30 --speed-limit 1024 -o /tmp/minio.install "$MINIO_URL"
+    echo "${MINIO_SHA256}  /tmp/minio.install" | sha256sum -c -
+    install -m 755 /tmp/minio.install /usr/local/bin/minio
+    rm -f /tmp/minio.install
+  fi
 fi
 if ! id -u minio-user >/dev/null 2>&1; then
   useradd --system --no-create-home --shell /usr/sbin/nologin minio-user
 fi
 install -d -o minio-user -g minio-user /var/lib/minio/campus-wall
 
-log "下载发行包 ${RELEASE_TAG} ..."
+log "准备发行包 ${RELEASE_TAG} ..."
 TMPDIR_CW="$(mktemp -d)"
 trap 'rm -rf "$TMPDIR_CW"' EXIT
-ASSET_URL="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/${ASSET_NAME}"
-curl -fL --retry 3 --retry-delay 2 --silent --show-error -o "${TMPDIR_CW}/${ASSET_NAME}" "$ASSET_URL"
-curl -fL --retry 3 --retry-delay 2 --silent --show-error -o "${TMPDIR_CW}/${ASSET_NAME}.sha256" "${ASSET_URL}.sha256"
-(cd "$TMPDIR_CW" && sha256sum -c "${ASSET_NAME}.sha256")
+if [[ -n "$LOCAL_ARCHIVE" ]]; then
+  [[ -f "$LOCAL_ARCHIVE" ]] || fail "LOCAL_ARCHIVE 不存在：$LOCAL_ARCHIVE"
+  cp "$LOCAL_ARCHIVE" "${TMPDIR_CW}/${ASSET_NAME}"
+  if [[ -f "${LOCAL_ARCHIVE}.sha256" ]]; then
+    cp "${LOCAL_ARCHIVE}.sha256" "${TMPDIR_CW}/${ASSET_NAME}.sha256"
+    (cd "$TMPDIR_CW" && sha256sum -c "${ASSET_NAME}.sha256")
+  else
+    log "未找到 ${LOCAL_ARCHIVE}.sha256；跳过自动校验，请确认发行包来源（v1.0.1 的 SHA-256 为 d04ba9c89fda99d58cd47f6bbc2fa590ace8a1afb27dc777dcc00961149eb311）"
+  fi
+  log "使用本地上传的发行包：${LOCAL_ARCHIVE}"
+else
+  ASSET_URL="https://github.com/${REPO}/releases/download/${RELEASE_TAG}/${ASSET_NAME}"
+  curl -fL --retry 3 --retry-delay 2 --silent --show-error --connect-timeout 20 --speed-time 30 --speed-limit 1024 -o "${TMPDIR_CW}/${ASSET_NAME}" "$ASSET_URL"
+  curl -fL --retry 3 --retry-delay 2 --silent --show-error --connect-timeout 20 --speed-time 30 --speed-limit 1024 -o "${TMPDIR_CW}/${ASSET_NAME}.sha256" "${ASSET_URL}.sha256"
+  (cd "$TMPDIR_CW" && sha256sum -c "${ASSET_NAME}.sha256")
+fi
 mkdir -p "${TMPDIR_CW}/unpack"
 tar -xzf "${TMPDIR_CW}/${ASSET_NAME}" -C "${TMPDIR_CW}/unpack"
 SRC_DIR="$(find "${TMPDIR_CW}/unpack" -mindepth 1 -maxdepth 1 -type d | head -n 1)"

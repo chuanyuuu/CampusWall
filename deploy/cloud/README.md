@@ -37,6 +37,24 @@ sudo PUBLIC_PORT=80 BACKEND_PORT=8081 MINIO_PORT=9000 MINIO_CONSOLE_PORT=9001 \
 - `INSTALL_DIR`：安装目录（默认 `/opt/campuswall`）
 - `RELEASE_TAG`：GitHub Release 标签（默认 `v1.0.1`）
 
+## 已经手动上传发行包 / MinIO 二进制
+
+如果已经把 `CampusWall-v1.0.1-amd64.tar.gz` 上传到服务器（例如 `/root/CampusWall-v1.0.1-amd64.tar.gz`），可以让安装脚本直接使用本地文件、跳过 GitHub 发行包下载：
+
+```bash
+curl -fsSL https://github.com/chuanyuuu/CampusWall/releases/download/v1.0.1/install.sh -o install.sh
+sudo LOCAL_ARCHIVE=/root/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+```
+
+- 若同目录还有 `CampusWall-v1.0.1-amd64.tar.gz.sha256`，脚本会自动校验；否则请自行确认 SHA-256 为 `d04ba9c89fda99d58cd47f6bbc2fa590ace8a1afb27dc777dcc00961149eb311`。
+- 如果 `/usr/local/bin/minio` 还不存在，且已另外下载/编译好 MinIO 二进制，可加 `MINIO_BINARY=/path/to/minio`：
+  ```bash
+  sudo MINIO_BINARY=/tmp/cw-go-bin/minio LOCAL_ARCHIVE=/root/CampusWall-v1.0.1-amd64.tar.gz bash install.sh
+  ```
+  （用 `go install` 编译出的二进制也可以；安装脚本只把它拷贝到 `/usr/local/bin/minio`。）
+- 如果 `/usr/local/bin/minio` 已存在，脚本会自动跳过 MinIO 下载。
+- `LOCAL_ARCHIVE` 只跳过发行包下载；apt 安装 nginx/依赖、解压到 `/opt/campuswall`、生成配置、写入并启动 systemd/nginx 仍会执行。
+
 ## 服务器要求
 
 - Ubuntu 24.04 或 26.04（x86_64，glibc ≥ 2.38）；脚本依赖 `apt-get` 与 systemd。
