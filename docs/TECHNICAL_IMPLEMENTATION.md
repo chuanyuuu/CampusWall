@@ -1,6 +1,6 @@
 # CampusWall 技术实现文档
 
-> 面向维护者的逐文件实现说明。对应仓库：`chuanyuuu/CampusWall`，当前分支 `main`。本文以 2026-12-25 的代码状态为准，覆盖后端的认证、版块、帖子、评论、私信、通知、图片上传、个人头像、邮件验证码，以及前端的全部页面/组件/核心模块、SQL 迁移、nginx/MinIO 部署文件。
+> 面向维护者的逐文件实现说明。对应仓库：`chuanyuuu/CampusWall`，当前分支 `main`。本文以 2026-12-26 的代码状态为准，覆盖后端的认证、版块、帖子、评论、私信、通知、图片/视频上传、个人头像、邮件验证码，以及前端的全部页面/组件/核心模块、SQL 迁移、nginx/MinIO 部署文件。
 
 ---
 
@@ -49,7 +49,7 @@ nginx :8080
 - 版块列表/创建/删除，帖子列表/详情/发布/删除、点赞、收藏、搜索、个人主页。
 - 评论、楼中楼回复、@提及、标签、Markdown 渲染、链接预览。
 - 私信、关注/互关、通知、WebSocket 实时推送、未读数。
-- 帖子图片上传（MinIO）、个人头像上传（MinIO）并在全站显示。
+- 帖子图片/视频上传（MinIO）、个人头像上传（MinIO）并在全站显示；手机端通过原生文件输入覆盖层上传。
 - nginx + MinIO + 后端均已配置为 systemd 服务；MinIO bucket 在启动时自动检查/创建并设置公开只读策略。
 - `custom_config.auth.requireEmailCode` 当前为 `false`，注册不要求邮箱验证码；相关代码、数据库表均保留，可随时开启。
 - 当前环境的 `tencentsdk` 凭据为空，未实际发送腾讯云邮件。
@@ -210,7 +210,7 @@ CampusWall/
 | `Logger.hpp/.cpp` | 轻量自定义日志流/级别（Debug/Info/Warn/Error）；宏 `LOG_INFO << ...`；输出时间、级别、文件行号；用于后端业务日志（注意与 trantor 的 `LOG_*` 宏命名相同，部分翻译单元包含顺序会导致重定义警告） |
 | `Response.hpp` | header-only JSON 响应工具：`json(code,body)`、`ok`、`created`、`unauthorized`、`forbidden`、`notFound`、`conflict`、`internalError`、`badRequest`（错误体 `{code,message}`） |
 | `Time.hpp` | `timeutil::now()` 获取 Unix 秒级时间戳（所有时间字段均为秒） |
-| `ImageUtils.hpp/.cpp` | 图片通用工具：`kMaxImageBytes=5MB`；`detectImageMime()` 按魔数识别 JPEG/PNG/GIF/WebP；`extensionForMime()`；`randomHex(bytes)`（OpenSSL RAND_bytes）；`makeStorageKey(ext)` 生成 UTC `YYYY/MM/<32hex>.<ext>` |
+| `ImageUtils.hpp/.cpp` | 媒体校验工具：`kMaxImageBytes=5MB`（头像）、`kMaxPostImageBytes=20MB`、`kMaxVideoBytes=100MB`；`detectImageMime()` 按魔数识别 JPEG/PNG/GIF/WebP，`extensionForMime()`；`detectVideoMime()` 识别 ISO BMFF `ftyp` 视频 brand（MP4/MOV）和 EBML `webm`，`extensionForVideoMime()`；`randomHex(bytes)`（OpenSSL RAND_bytes）；`makeStorageKey(ext)` 生成 UTC `YYYY/MM/<32hex>.<ext>` |
 | `MailSender.h/.cpp` | `MailConfig`、`MailResult{success,messageId,errorCode,errorMessage,requestId}`、`MailSender` 线程安全单例。`init()` 仅在凭据完整时构造腾讯云 `Credential` 与 `SesClient`；`sendTemplate()` 校验发件邮箱/模板 ID/主题/收件人(≤50)，将 `map<string,string>` 用 JsonCpp 序列化成 JSON 字符串传入 `Template.SetTemplateData`，调用 SES `SendEmail`，返回 SDK messageId 或错误码/请求 ID；捕获所有异常。`sendTemplateAsync()` 用 detached `std::thread`，回调在线程中执行并保护异常/线程启动失败（`ThreadStartFailed`）。日志不记录模板变量（避免验证码泄露） |
 | `MinioClient.h/.cpp` | 手写 AWS Signature V4（OpenSSL SHA-256/HMAC-SHA256、libcurl）。`ensureBucket()`：HEAD bucket，404 时 PUT 创建，再 PUT `?policy=` 设置匿名只读 `s3:GetObject` 策略；`uploadObject()` PUT 对象，404 时重建 bucket 重试一次；`getObject()` GET 对象并返回内容与 Content-Type/httpStatus；`deleteObject()` 删除对象。签名包含 canonical URI/query/headers（host、x-amz-content-sha256、x-amz-date、可选 content-type）、签名密钥派生、Authorization 头；默认 region `us-east-1`；端点可带 http(s) 前缀或 `useHttps` |
 
@@ -269,7 +269,7 @@ CampusWall/
 | `ForumService.hpp/.cpp` | 管理员（role≥2）才能创建/删除；名称 ≤50、描述 ≤200、postRoleMin 0..2；名称唯一；事务创建；删除事务级联软删版块下帖子、回复、附件 |
 | `ThreadService.hpp/.cpp` | 列表/搜索/用户帖子/点赞/收藏列表 DTO 构造；`buildDTOs` 读取作者用户名、管理员标记、头像 URL、封面（`CDN_BASE_URL + coverKey`）、点赞/收藏状态；详情返回附件、匿名作者处理、`canDelete`；点赞/收藏切换使用事务更新计数；创建帖子事务绑定附件并校验归属/数量(≤9)；评论/楼中楼校验长度、父回复归属、事务插入并递增 replyCount；删除帖子（作者或管理员）级联软删回复/附件并减计数；匿名规则：游客强制匿名，匿名内容 authorId=0/authorName 占位、头像为空 |
 | `UserService.hpp/.cpp` | 详情/资料 DTO（`avatarUrl` = `/files/<avatar_key>`）；修改密码（校验原密码、≥6、不同、事务更新并 revoke 该用户 refresh token）；修改用户名（长度、非重名、唯一约束处理）；修改简介（≤200）；上传头像 `updateAvatar(userId,data,minio)`：5MB/魔数校验、`ImageUtils::makeStorageKey`、`MinioClient.uploadObject`、更新 `users.avatar_key`、清理旧头像对象（失败只记警告）、返回 `/files/<key>` |
-| `AttachmentService.hpp/.cpp` | 帖子图片上传：校验登录、非空、≤5MB、魔数 MIME；`sanitizeFilename`；`sha256Hex`；`createPlaceholder` → `MinioClient.uploadObject` → `markReady`；失败清理 DB/对象；返回 `UploadedAttachmentDTO{id,url,mime,size,filename}`；URL 由 `minio.base_url` 拼接（默认 `/files/`） |
+| `AttachmentService.hpp/.cpp` | 帖子媒体上传 `uploadAttachment`：校验登录、非空；图片≤20MB（JPG/PNG/GIF/WebP）或视频≤100MB（MP4/WebM/MOV），按容器魔数识别而非 Content-Type；`sanitizeFilename`；`sha256Hex`；`createPlaceholder` → `MinioClient.uploadObject` → `markReady`；失败清理 DB/对象；返回 `UploadedAttachmentDTO{id,url,mime,size,filename}`；URL 由 `minio.base_url` 拼接（默认 `/files/`） |
 
 ### 5.7 控制器 `src/controllers/`
 
@@ -302,7 +302,7 @@ CampusWall/
 
 | 文件 | 实现 |
 |---|---|
-| `www/index.html` | 页面骨架、favicon、内联深色主题预读取（`cw.theme2`）、import map（`vue` → `vendor/vue.esm-browser.prod.js`）、按顺序引入 13 个 CSS、`assets/js/main.js` 入口；静态资源带 `?v=20261225-7` 版本参数（用于发布后刷新缓存） |
+| `www/index.html` | 页面骨架、favicon、内联深色主题预读取（`cw.theme2`）、import map（`vue` → `vendor/vue.esm-browser.prod.js`）、按顺序引入 13 个 CSS、`assets/js/main.js` 入口；静态资源带 `?v=20261226-1` 版本参数（用于发布后刷新缓存） |
 | `www/assets/js/main.js` | 创建 Vue app，全局注册所有组件（UiIcon/TopBar/SideBar/RightSidebar/ThreadCard/ToastStack/表单弹窗/ImageLightbox 等）；调用 `initTheme/initStore/initRouter/initRealtime/initButtonRipple/initRevealObserver/initGlobalImageZoom`；启动时检查本地 session 的 access token 是否有效，过期则尝试 `refreshSession()`，失败清 session，最后 `app.mount('#app')` |
 | `www/assets/js/app.js` | 根组件 App：按 `route.path` 选择页面组件（`/`→ForumHome、`/auth`→AuthPage、`/new`→ThreadCreate、`/me`→MyActivity、`/user/:id`→UserProfile、`/search`→SearchPage、`/messages*`→MessagesPage、`/notifications`→NotificationsPage、`/thread/:id`→ThreadDetail、`/forum/:id`→ForumDetail、其他 NotFound）；用 `<transition mode="out-in">` 与 `:key=route.path` 切换；渲染 TopBar、SideBar、RightSidebar（由页面自身组织布局）、ComposeFab、BackToTop、MobileNav、ToastStack、ImageLightbox |
 | `#app` 根布局 | 页面组件（如 ForumHome）内部渲染 `.page-shell` → `.layout` → SideBar / main.center-column / RightSidebar；`.app-root` 在认证页附加 `.is-auth` |
@@ -335,7 +335,7 @@ CampusWall/
 | `user.js` | `getUserDetail(userId)`（登录，账号设置）、`updateUsername/updateBio/updatePassword`、`uploadAvatar(file)`（raw multipart? 实际 raw 二进制带 `filename` 查询参数）、`getUserProfile(userId)`（公开）、`searchUsers(keyword)`（不重试、公开）、`toggleFollow(userId)` |
 | `messages.js` | `listConversations()`、`getConversation(peerId,{limit,before})`、`markConversationRead(peerId)`、`listNotifications(limit)`、`markNotificationsRead()` |
 | `preview.js` | `getLinkPreview(url)` |
-| `attachments.js` | `uploadImage(file)`：`POST /api/attachments/upload?filename=...`，raw body、contentType=file.type，返回 `{attachmentId,url,mime,size,filename}` |
+| `attachments.js` | `uploadAttachment(file)`（同时导出 `uploadImage` 向后兼容别名）：`POST /api/attachments/upload?filename=...`，raw body、contentType=file.type，返回 `{attachmentId,url,mime,size,filename}` |
 
 ### 6.4 组件 `www/assets/js/components/`
 
@@ -370,8 +370,8 @@ CampusWall/
 | `AuthPage.js` | 登录/注册页（分栏品牌布局）：`initialMode` 读 query.mode；表单 username/password/confirm/email/emailCode/captcha/remember；字段校验、提交 loading、错误提示；注册成功后 `saveSession` 并按 safe redirect 跳转；**邮箱验证码**：`getAuthConfig()` 读取 `requireEmailCode`（默认 true）；为 false 时隐藏验证码字段和发送按钮、注册 payload 不带 code、校验跳过；为 true 时支持发送按钮 60 秒倒计时、429 retryAfter 处理、`code` 校验；登录保留 Canvas 图形验证码；模块卸载清 interval；背景随机图失败回退 |
 | `ForumHome.js` | 首页：欢迎区、热门轮播、Tab（最新/版块/热门/关注）；版块列表加载（admin 创建/删除弹窗）；帖子列表游标分页+无限滚动；热门/关注/最新过滤；新帖提示条（定时/可见性检测新帖、刷新）；管理员创建/删除版块回调；页面卸载定时器清理 |
 | `ForumDetail.js` | 版块详情：解析 `route.path` id；加载版块与帖子列表；管理员/权限判断（`adminOnly`、`canPost`）、版主发帖限制提示；新帖提示；无限滚动；发帖入口携带 `forumId`；管理员按钮 |
-| `ThreadDetail.js` | 帖子详情：加载帖子/版块/评论；Markdown 渲染正文并移除附件占位符；附件网格显示（图片/文件）、链接预览；点赞/收藏（乐观更新）、分享（复制/原生分享 Web Share）、举报/删除入口（作者/管理员）；评论区树形组织（根评论+楼中楼）、分页加载、@提及输入、匿名复选框、回复提交/错误、作者/评论头像（`authorAvatarUrl` 或首字母）；登录跳转；删除弹窗；分享菜单点击外部关闭；`onBeforeUnmount` 清理 |
-| `ThreadCreate.js` | 发帖页：加载版块并按用户角色/URL query 选默认版块；标题/正文/Markdown 工具栏/分栏预览/折叠；标签选择（最多4，追加到正文）；@ 提及候选；**图片上传**：`pickImage`、`onPickFiles`（最多4、JPG/PNG/GIF/WebP、5MB）、`uploadPickedImage` 调 `uploadImage`、对象 URL 预览、上传中/失败状态、移除释放 URL、提交前拦截上传中/失败；提交 payload `{forumId,title,content,isAnonymous,attachmentIds}`；成功 navigate 到详情；校验错误 toast + 滚动；未登录游客可发、上传按钮禁用；`onBeforeUnmount` 释放对象 URL |
+| `ThreadDetail.js` | 帖子详情：加载帖子/版块/评论；Markdown 渲染正文并移除附件占位符；附件网格按 mime 分支显示：`video/*` 用 `<video class="attachment-video" controls playsinline preload="metadata">` + 新标签页打开/下载链接，`image/*` 用 `.attachment-image`（懒加载、灯箱），其他显示 `.attachment-file`（filename）；链接预览；点赞/收藏、分享、举报/删除、评论区树形组织与楼中楼、分页加载、@提及、匿名/作者头像；登录跳转；删除弹窗与菜单外部点击关闭 |
+| `ThreadCreate.js` | 发帖页：版块/标题/正文/Markdown 工具栏/分栏预览/标签/@；**媒体上传**：`localMedia`、`MAX_MEDIA=4`、`MAX_IMAGE_BYTES=20MB`、`MAX_VIDEO_BYTES=100MB`；`mediaTypeOf()`（MIME 为空时按扩展名）、`mediaKindOf()`、`pickMedia`、`onPickFiles`（图片/视频混合）、`uploadPickedMedia` 调 `uploadAttachment`、图片/视频 blob 预览与「视频」角标、上传中/失败、移除释放 URL、提交前拦截；透明原生 `.compose-media-input` 覆盖「上传图片/视频」按钮（`accept="image/*,video/*" multiple`），移动端直接点 input 触发原生选择器；提交 payload `{forumId,title,content,isAnonymous,attachmentIds}`；未登录禁用上传/可游客发帖；`onBeforeUnmount` 释放对象 URL |
 | `UserProfile.js` | 公开用户主页：按 `/user/{id}` 加载 `getUserProfile` 与用户帖子/点赞/收藏（分页）；关注/互关/回关操作；Tab 切换与各自空态；头像（`profile.avatarUrl` 或首字母）；自己主页显示账号设置入口，其他用户显示私信/关注 |
 | `MyActivity.js` | 我的页面：tabs `posts/likes/favorites/settings`；帖子/点赞/收藏列表分页与空态；`settings` 渲染 `AccountSettings`；未登录显示登录引导；页面标题/副标题随 tab 切换（设置副标题包含头像等） |
 | `SearchPage.js` | 搜索页：按 query.q 搜索帖子/用户两个 tab；关键词输入防抖/提交；热门标签建议；帖子游标分页/用户列表；版块名映射；搜索类型切换 |
@@ -387,7 +387,7 @@ CampusWall/
 |---|---|---|
 | 1 | `base.css` | CSS 变量、重置、通用按钮/输入/图标/头像、骨架屏、基础动画与过渡；头像图片 `.avatar-img` / 各头像容器 `overflow:hidden` 的规则 |
 | 2 | `layout.css` | `.page-shell/.layout`、TopBar、左右侧栏、底部移动导航、悬浮发帖按钮 `.compose-fab`、Toast 堆叠等页面骨架 |
-| 3 | `components.css` | 搜索框、帖子行、版块行、状态页、表单、帖子详情、评论、附件网格（**不裁剪保持比例**：`.attachment-image` 不设固定宽高比，`img` 自适应最大 480px 高）、菜单、弹窗、骨架等 |
+| 3 | `components.css` | 搜索框、帖子行、版块行、状态页、表单、帖子详情、评论、附件网格（图片不裁剪保持比例，`img` 最大高 480px）、`.attachment-video-wrap/.attachment-video/.attachment-video-download`（视频全宽、controls、自适应）、`.compose-media-input-wrap/.compose-media-input`（原生 file input 覆盖按钮的移动端选择器）、菜单/弹窗/骨架等 |
 | 4 | `pages.css` | 首页 Tab、栏目标题、搜索头、个人页头等页面级布局 |
 | 5 | `auth.css` | 登录/注册分栏品牌式页面、验证码行 `.code-row`、发送验证码按钮 `.code-send-btn`、倒计时禁用态、响应式隐藏品牌面板等 |
 | 6 | `polish.css` | 精修：头像配色、渐变、卡片细节、按钮效果、徽章等 |
@@ -397,7 +397,7 @@ CampusWall/
 | 10 | `calm.css` | 简洁论坛皮肤：纯白细线信息优先（覆盖前层部分修饰） |
 | 11 | `responsive.css` | 平板/手机断点；移动底部导航、`compose-fab` 位置调整等 |
 | 12 | `dark.css` | `html[data-theme="dark"]` 深色主题颜色覆盖，不改布局 |
-| 13 | `theme.css` | Aurora 现代社区设计系统（非 auth 页），深色磨玻璃等；包含按钮动画、波纹 `.btn-ripple-host`/`.btn-ripple-clip`、Reveal、页面过渡、灯箱、粒子以及 **fixed 元素定位保护** |
+| 13 | `theme.css` | Aurora 设计系统（非 auth 页）深色/浅色风格、按钮动画、波纹 `.btn-ripple-host`/`.btn-ripple-clip`、Reveal、过渡、灯箱、粒子与 **fixed 定位保护**；更新 `.img-preview-item img/video` 与 `.media-kind-badge` 媒体缩略图样式 |
 
 ### 6.7 静态资源
 
@@ -414,7 +414,7 @@ CampusWall/
 
 | 文件 | 技术实现 |
 |---|---|
-| `deploy/nginx/campuswall.conf` | nginx 站点：8080 default_server；`upstream campuswall_backend`（127.0.0.1:8081 keepalive 16）与 `campuswall_minio`（9000）；map Upgrade/Connection；`/files/` 用 `limit_except GET HEAD` 只读并 proxy 到 `http://campuswall_minio/campus-wall/`、`Host:127.0.0.1:9000`、Cache-Control 30 天；`= /ws` WebSocket Upgrade、读超时 3600s；`/api/` 与 `/` 反代后端；`client_max_body_size 20m`、记录 access/error log |
+| `deploy/nginx/campuswall.conf` | nginx 站点：8080 default_server；`upstream campuswall_backend`（127.0.0.1:8081 keepalive 16）与 `campuswall_minio`（9000）；map Upgrade/Connection；`/files/` 用 `limit_except GET HEAD` 只读并 proxy 到 `http://campuswall_minio/campus-wall/`、`Host:127.0.0.1:9000`、Cache-Control 30 天；`= /ws` WebSocket Upgrade、读超时 3600s；`/api/` 与 `/` 反代后端；`client_max_body_size 120m`、记录 access/error log |
 | `deploy/systemd/campuswall.service` | 后端本地 systemd：`User/Group=chuanyuuu`，`WorkingDirectory=/home/chuanyuuu/projects/CampusWall`，`ExecStart=/home/.../build/campuswall`，异常退出自动重启 2 秒；`After/Wants minio-campuswall.service` |
 | `deploy/systemd/minio-campuswall.service` | MinIO systemd：`minio-user`，`EnvironmentFile=/etc/default/minio-campuswall`，`ExecStart=/usr/local/bin/minio server $MINIO_OPTS $MINIO_VOLUMES`，LimitNOFILE=65536，自动重启 |
 | `deploy/minio/minio.env.example` | `/etc/default/minio-campuswall` 模板：`MINIO_ROOT_USER`、`MINIO_ROOT_PASSWORD`、`MINIO_VOLUMES=/var/lib/minio/campus-wall`、`MINIO_OPTS="--address 127.0.0.1:9000 --console-address 127.0.0.1:9001"`；不含真实密钥 |
@@ -462,15 +462,17 @@ CampusWall/
 - 前端：`storage.saveSession` 保存 access 到 sessionStorage，refresh 根据记住我放 localStorage/sessionStorage；`http.request` 在 access 到期前 60 秒自动 `refreshSession()`；收到 401 且允许重试时换新 token 重发原请求；刷新 Promise 单飞避免并发重复刷新。
 - 登录图形验证码只在前端 `CaptchaBox` 校验；后端登录不校验该图形码（当前实现）。邮箱验证码为后端控制（当前关闭）。
 
-### 8.3 发帖、附件与图片显示
+### 8.3 发帖、图片/视频附件与显示
 
-- `ThreadCreate.js` 选中图片即调用 `POST /api/attachments/upload?filename=...`；请求体为原始文件二进制（`http.js` raw 模式，Content-Type 为文件类型）。响应 `{attachmentId,url,mime,size,filename}` 保存在 `localImages`（status=done）。
-- 后端 `AttachmentService::uploadImage`：登录用户（userId 来自 AuthFilter 属性）；非空；≤5MB；`ImageUtils::detectImageMime` 魔数识别 JPEG/PNG/GIF/WebP；`makeStorageKey` 随机生成 UTC `YYYY/MM/hex.ext`（不可猜）；`createPlaceholder` 写 attachments status0 → `MinioClient.uploadObject` → `markReady` status1；失败硬删记录/对象；返回 URL = `minio.base_url`（默认 `/files/`）+ storageKey。
-- 发帖 `POST /api/threads` 带 `attachmentIds`；`ThreadService::createThread` 在事务内 `attachments().findForBind(userId, ids)` 校验数量（≤9）、归属、status=1、未绑定，然后创建帖子并 `bindToThread`（→2，绑定 thread_id）；用户不传附件 ID 时正常发帖；游客携带附件 ID 被拒；`ThreadController` 详情返回 `attachments[{id,url,mime}]`，列表用首张图片的 storage_key 拼 `coverUrl`。
-- `/files/`：
-  - nginx 8080：`location ^~ /files/` 只允许 GET/HEAD，proxy 到 MinIO bucket（bucket 策略允许匿名 `s3:GetObject`），缓存 30 天；
-  - Drogon 直接访问 8081：`AttachmentController::serveFile` 路由 `/files/{1}/{2}/{3}`（GET 公开，AuthFilter `/files/` GET 放行）；校验路径段后 `MinioClient::getObject` 读取对象并返回原 Content-Type；404/502 映射；因此两种入口都能显示。
-- 附件显示样式：`components.css` 中 `.attachment-image` 不再固定 `aspect-ratio:16/10`，`img` 使用 `width:auto;height:auto;max-width:100%;max-height:480px;object-fit:contain`，保留原始比例（修复方形图片被裁剪问题）。
+- `ThreadCreate.js` 选择媒体后立即调用 `POST /api/attachments/upload?filename=...`（服务 `uploadAttachment`，保留 `uploadImage` 兼容别名）；请求体为原始文件二进制（`http.js` raw 模式，Content-Type 来自文件类型）。响应 `{attachmentId,url,mime,size,filename}` 保存在 `localMedia`（status=done）。`localMedia` 项含 `{id,kind:'image'|'video',mime,name,dataUrl,url,attachmentId,status,error}`；上传完成时以服务端识别的 `mime` 校正 `kind`。
+- **移动端上传修复**：原来仅由 JS `.click()` 触发的 `sr-only` input 改为覆盖在上传按钮上的透明原生 `input[type=file]`（`.compose-media-input-wrap` / `.compose-media-input`，`accept="image/*,video/*"`、`multiple`、`:disabled="!loggedIn || localMedia.length >= 4"`）；实际点击命中 `#compose-media-input`（CDP `elementFromPoint` 验证 `hitId=compose-media-input`），再由 `@change="onPickFiles"` 进入统一处理。桌面/移动端均可使用。手机浏览器/文件管理器 MIME 为空时按扩展名兜底（`mediaTypeOf`：`.jpg/.png/.gif/.webp/.mp4/.m4v/.webm/.mov`）；`mediaKindOf` 分类；不支持的类型提示 JPG/PNG/GIF/WebP 或 MP4/WebM/MOV。
+- 选择限制：`MAX_MEDIA=4`（图片与视频合计；后端总绑定上限仍 9）；`MAX_IMAGE_BYTES=20MB`、`MAX_VIDEO_BYTES=100MB`。预览统一使用 blob URL：图片用 `<img>`，视频用 `<video muted playsinline preload="metadata">` + `.media-kind-badge`「视频」角标；移除时 `URL.revokeObjectURL`；提交前拦截 uploading/failed；empty 时按钮禁用。
+- 后端 `AttachmentService::uploadAttachment`：登录用户（userId 来自 AuthFilter 属性）；非空；先 `detectImageMime` 识别 JPEG/PNG/GIF/WebP（>20MB 报「单张图片不能超过 20MB」）；否则 `detectVideoMime` 识别 MP4/WebM/MOV（>100MB 报「单个视频不能超过 100MB」）；两者都不是报「仅支持 ...」。视频按 `ftyp` brand（`qt  `→QuickTime；isom/mp41/mp42/avc1 等→MP4；只接受已知视频 brand，拒绝 heic/heif）与 EBML `webm` 文档类型识别；`makeStorageKey` 随机 UTC `YYYY/MM/32hex.ext`；`createPlaceholder` status0 → `MinioClient.uploadObject` → `markReady` status1；失败硬删记录/对象；URL = `minio.base_url`（默认 `/files/`）+ storageKey。
+- 发帖 `POST /api/threads` 带 `attachmentIds`；`ThreadService::createThread` 在事务内 `attachments().findForBind(userId, ids)` 校验数量（≤9）、归属、status=1、未绑定，然后创建帖子并 `bindToThread`（→2，绑定 thread_id）；不传附件 ID 也可发帖；游客携带附件 ID 被拒；`ThreadController` 详情返回 `attachments[{id,url,mime,filename,size}]`，列表用首张 `mime_type LIKE 'image/%'` 的附件拼 `coverUrl`（纯视频帖无图片封面）。
+- `/files/`：nginx 8080 `location ^~ /files/` 只允许 GET/HEAD，proxy 到 MinIO bucket（保留 Range 支持浏览器视频播放/拖动，缓存 30 天）；Drogon 8081 `AttachmentController::serveFile` 通过 `getObject` 返回原 Content-Type（直接 8081 不做 Range/流式，视频推荐走 8080 nginx）；404/502 映射。
+- 详情渲染：`ThreadDetail.js` 对 `video/*` 用 `<video class="attachment-video" controls playsinline preload="metadata" :src="attachment.url">` + `.attachment-video-wrap`（grid-column:1/-1、max-width 720px）和新标签页打开/下载链接；图片仍 `.attachment-image`（`loading=lazy`）；其他为 `.attachment-file`（显示 filename）。图片点击仍走灯箱，视频不参与图片灯箱。
+- 上传上限：Drogon `app.client_max_body_size=120M`，nginx `client_max_body_size 120m`，单视频≤100MB、单图≤20MB，头像仍≤5MB；前端 `http.js` 对 413 抛出「文件过大，超出服务器上传限制…」。错误映射：400 invalid_argument、413 请求体过大、401 未登录、502 MinIO 异常；`AttachmentController` 错误文案与 `ThreadController` detail 的 `filename/size` 同步更新。
+- 附件显示样式：`components.css` 中 `.attachment-image` 不设固定 `aspect-ratio`，`img` 使用 `width:auto;height:auto;max-width:100%;max-height:480px;object-fit:contain`；新增 `.attachment-video-wrap`（`grid-column:1/-1;max-width:720px`）、`.attachment-video`（宽度 100%、最大高度 480px、`background:#000`、`object-fit:contain`、圆角）、`.attachment-video-download`、`.compose-media-input-wrap`（relative）、`.compose-media-input`（absolute inset 0、宽高 100%、opacity 0、z-index 3）；`theme.css` 增加 `.img-preview-item video` 与 `.media-kind-badge` 样式。
 
 ### 8.4 个人头像上传与全站显示
 
@@ -510,7 +512,7 @@ CampusWall/
 - 按钮波纹 `ripple.js`：`pointerdown` 时对 static 按钮加 `.btn-ripple-host`（relative+overflow hidden），对 fixed/absolute 元素只加 `.btn-ripple-clip`（overflow hidden）；CSS `theme.css` 中为 `.compose-fab.btn-ripple-host`/`.back-to-top.btn-ripple-host` 额外强制 `position: fixed !important`。解决的问题：此前 `.btn-ripple-host` 的 `position: relative !important` 会在点击瞬间把右下角发帖 FAB/回到顶部按钮拉回文档流，按钮消失且链接点击失效。
 - `ComposeFab.js`：当前只在 `/auth`、`/thread/`、`/messages*`、`/notifications` 隐藏；在 `/new` 保留可见；绑定 `@click="onComposeClick"`：已在 `/new` 时滚动到 `#compose-title`/表单顶部，否则由原生 `<a href="#/new">` 跳转。`#/new` 不会再“点击后消失”。
 - 表单反馈：ThreadCreate 未通过校验或请求失败时同时 toast 提示并滚动到第一个 `.field-error`；AuthPage 发送验证码按钮 60 秒倒计时、禁用态和退避；注册/登录错误显示在表单顶部 `.form-alert` 并抖动。
-- `index.html` 资源版本当前 `?v=20261225-7`；前端修改后若需强制刷新，可用 Ctrl+F5（静态文件由 Drogon 动态读取根目录 `www/`；`cmake --build build` 同时同步到 `build/www/`）。
+- `index.html` 资源版本当前 `?v=20261226-1`；前端修改后若需强制刷新，可用 Ctrl+F5（静态文件由 Drogon 动态读取根目录 `www/`；`cmake --build build` 同时同步到 `build/www/`）。
 - 主题切换：`theme.js` 默认深色（`cw.theme2` 可设 light/dark），`dark.css` 覆盖颜色；`TopBar` 月亮/太阳按钮触发圆形扩散动画。
 
 ---
@@ -523,7 +525,7 @@ CampusWall/
 - 当前注册邮箱验证码关闭（`requireEmailCode=false`）；SES 凭据为空；开启前填 `secretId/secretKey/fromEmail/defaultTemplateId`，模板需 `{{code}}`/`{{minutes}}`。
 - MinIO bucket 设置为匿名 `s3:GetObject`（图片/头像公开可读，URL 使用 32 位随机对象名）；上传只通过受登录保护的 API，nginx `/files/` 仅 GET/HEAD；不要将 MinIO 管理端口暴露公网（当前仅 127.0.0.1:9000/9001）。
 - `LinkPreviewController` 对 URL 做 SSRF 防护（阻止内网/回环/保留地址，协议限制 http/https，限制重定向、超时、响应体），但仍建议在部署层对出站访问做额外防火墙约束。
-- 上传校验：文件头魔数（JPEG/PNG/GIF/WebP）、5MB 上限；附件文件名仅元数据，对象键随机；不可上传 SVG/HTML 等；`/files/` 仅 GET。`client_max_body_size 20m` 与 Drogon 配置一致。
+- 上传校验：发帖媒体按文件头魔数（JPEG/PNG/GIF/WebP 或 MP4/WebM/MOV 的 ftyp/EBML 头），单张图片 ≤20MB、单个视频 ≤100MB，头像 ≤5MB；附件文件名仅元数据，对象键随机；不可上传 SVG/HTML/HEIC 等；`/files/` 仅 GET/HEAD。`client_max_body_size 120m` 与 Drogon `app.client_max_body_size=120M` 一致；视频在内存中完整缓冲后 PUT MinIO，需预留上传大小 2–3 倍内存。
 - WebSocket `/ws` 通过 query token 或 Authorization 头验证 access token；token 放在 query 会出现在 nginx 日志中，生产可改用短期 ticket/避免记录敏感 query。
 - `systemctl restart campuswall` 后日志可能滞后刷新（stdout 未 line-buffer）；可设置 `Stdout`/日志刷新或查看 journal。MinIO/nginx/campuswall 已 enable 开机自启（WSL systemd）。
 - 本地数据：根目录 `campus.db` 为真实数据，`build/campus.db` 为旧构建副本；systemd 服务固定使用根目录数据；不要同时启动手动 `./build/campuswall`（端口/DB 冲突）。
@@ -551,11 +553,12 @@ curl -I http://localhost:8080/files/2026/12/<key>.jpg
 curl http://127.0.0.1:8081/api/forums
 ```
 
-已验证范围（2026-12-25）：
+已验证范围（2026-12-26）：
 
 - CMake 完整编译通过；前端 JS 模块 `node --check` 语法检查通过。
 - 后端测试：注册/登录、邮箱验证码关闭/开启两态（开启时缺 code 拒绝、关闭时无 code 可注册且 send-code 400「邮箱验证码功能已关闭」）；上传/替换头像、旧对象清理、5MB/非图片校验、匿名内容不泄露头像；帖子/评论头像 DTO；附件 5MB/图片魔数/越权绑定拒绝等。
 - 无头 Edge 端到端：注册页在关闭状态隐藏邮箱验证码并可注册；开启状态逻辑保留；头像上传后设置预览/顶栏/侧栏/个人主页/帖子列表/帖子详情/评论头像加载成功；帖子图片上传/详情显示经 nginx 与直连 8081 均 200；真实鼠标点击右下角发帖悬浮按钮→进入 `/new`，按钮保持 fixed 可见，无 JS 异常。
+- 媒体上传（2026-12-26）：API 隔离副本上传 JPG/PNG/MP4/MOV/WebM 成功并返回 MIME/扩展名/原样 GET、匿名请求 401、非法文件/HEIC/21MB 图片 400、绑定 5 个附件线程详情字段完整；无头 Edge 手机模拟（390×844 iPhone UA）真实点击透明原生 input 打开文件选择器（elementFromPoint hitId=compose-media-input）并依次选图/视频上传，桌面 1280×1000 选 PNG+WebM 上传，两端提交后详情图片 naturalWidth>0、视频 controls/playsinline、videoWidth=320 且实际播放 currentTime>0、无 JS 异常；测试临时 DB 与服务已清理。
 - 测试使用独立数据库副本与临时端口，未改动真实 `campus.db`（当前真实库仍为 7 条帖子、5 个用户、未设置头像的历史状态）；所有测试临时服务/文件已清理，正式 `campuswall.service` 已重启运行。
 
 ---
@@ -610,11 +613,11 @@ curl http://127.0.0.1:8081/api/forums
 - **`.vscode/c_cpp_properties.json`**：VS Code C/C++ IntelliSense 配置：`name: Linux`、`includePath: ["${workspaceFolder}/**"]`、`compilerPath: /usr/bin/gcc`、`intelliSenseMode: linux-gcc-x64`、`cStandard: gnu23`、`cppStandard: gnu++17`。项目真实编译由 CMake 的 `CMAKE_CXX_STANDARD 20` 决定；该文件只是编辑器辅助，C++ 标准设置比 CMake 旧。
 - **`CMakeLists.txt`**：`cmake_minimum_required 3.16`、`project(campuswall CXX)`；默认 `CMAKE_BUILD_TYPE=Debug`（用户未指定时）；`GLOB_RECURSE ... CONFIGURE_DEPENDS src/*.cpp` 自动发现全部后端源文件；`find_package(cpp-jwt CONFIG REQUIRED)`、`OpenSSL`、`Drogon`、`CURL`、`Threads`；`SDK_ROOT=/usr/local`，`find_library` 仅在该前缀 `lib/` 下查找 SES 核心库（找不到 `FATAL_ERROR`）；`campuswall` 可执行文件使用 `src` 包含路径 + `SDK_ROOT/include`（SYSTEM）；链接 SQLite3_lib、Drogon、cpp-jwt、OpenSSL SSL/Crypto、CURL、Threads、SES 两库；设置 `BUILD_RPATH/INSTALL_RPATH=${SDK_ROOT}/lib`；`-Wall -Wextra`。三个 `copy_*_assets` 自定义目标每次构建复制 `sql/`、`config/`、`www/` 到构建目录并依赖 `campuswall`。
 - **`README.md`**：总说明；开头链接本文档；包含目录结构、架构、依赖、构建、配置（含未配置模板用法）、数据库、权限、认证、接口总览与接口详情、前端路由、开发提示、最小调用流程。当前记录了邮箱验证码由 `custom_config.auth.requireEmailCode=false` 关闭、头像上传/附件上传、MinIO/nginx/systemd 部署等。
-- **`config/config.example.json`**：**未配置模板**。结构：`listeners=[{address:"127.0.0.1",port:8081,https:false}]`；`app={number_of_threads:4,client_max_body_size:"20M",document_root:"./www",home_page:"index.html"}`；`custom_config.db.sqlite_path="campus.db"`；`custom_config.jwt={secret:"CHANGE_ME_TO_A_STRONG_RANDOM_STRING",issuer:"campus-wall"}`（`Config.cpp` 会拒绝该占位值，强制用户改）；`custom_config.minio`：endpoint 127.0.0.1:9000、access_key/secret_key 为空、bucket campus-wall、use_https false、base_url `/files/`；`tencentsdk` 的 secretId/secretKey/fromEmail/replyTo 为空、region ap-hongkong、defaultTemplateId 0；`auth.requireEmailCode=false`。复制为 `config/config.json` 后填真实值；本模板不包含真实密钥，会被提交到 GitHub。
+- **`config/config.example.json`**：**未配置模板**。结构：`listeners=[{address:"127.0.0.1",port:8081,https:false}]`；`app={number_of_threads:4,client_max_body_size:"120M",document_root:"./www",home_page:"index.html"}`；`custom_config.db.sqlite_path="campus.db"`；`custom_config.jwt={secret:"CHANGE_ME_TO_A_STRONG_RANDOM_STRING",issuer:"campus-wall"}`（`Config.cpp` 会拒绝该占位值，强制用户改）；`custom_config.minio`：endpoint 127.0.0.1:9000、access_key/secret_key 为空、bucket campus-wall、use_https false、base_url `/files/`；`tencentsdk` 的 secretId/secretKey/fromEmail/replyTo 为空、region ap-hongkong、defaultTemplateId 0；`auth.requireEmailCode=false`。复制为 `config/config.json` 后填真实值；本模板不包含真实密钥，会被提交到 GitHub。
 - **`docs/TECHNICAL_IMPLEMENTATION.md`**：本文档；第 1–11 节系统架构/流程/安全/验证/索引，第 12 节为本章逐文件明细。文档本身也列在文件清单中。
 - **`deploy/README.md`**：MinIO + nginx + 后端 systemd 的部署记录与命令（环境概览表、一键启停、MinIO 社区版下载校验、`/etc/default/minio-campuswall` 说明、nginx 安装软链、核心路由、启动顺序、日志命令、禁用手动重复启动后端提醒）。
 - **`deploy/minio/minio.env.example`**：MinIO 服务环境文件模板：`MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`/`MINIO_VOLUMES=/var/lib/minio/campus-wall`/`MINIO_OPTS="--address 127.0.0.1:9000 --console-address 127.0.0.1:9001"`；真实 `/etc/default/minio-campuswall` 由部署时写入并 chmod 600，与 `custom_config.minio.access_key/secret_key` 一致。
-- **`deploy/nginx/campuswall.conf`**：`upstream campuswall_backend`（127.0.0.1:8081 keepalive 16）、`upstream campuswall_minio`（127.0.0.1:9000 keepalive 8）、`map $http_upgrade $connection_upgrade`；`server listen 8080 default_server`、`client_max_body_size 20m`、access/error 日志；`^~ /files/`：`limit_except GET HEAD {deny all;}` + proxy 到 `/campus-wall/`、Host `127.0.0.1:9000`、缓存 30 天；`= /ws`：WebSocket upgrade、超时 3600s、`proxy_buffering off`；`/api/` 和 `/` 转到后端并带 Host/X-Real-IP/X-Forwarded-For/Proto；`proxy_http_version 1.1`。
+- **`deploy/nginx/campuswall.conf`**：`upstream campuswall_backend`（127.0.0.1:8081 keepalive 16）、`upstream campuswall_minio`（127.0.0.1:9000 keepalive 8）、`map $http_upgrade $connection_upgrade`；`server listen 8080 default_server`、`client_max_body_size 120m`、access/error 日志；`^~ /files/`：`limit_except GET HEAD {deny all;}` + proxy 到 `/campus-wall/`、Host `127.0.0.1:9000`、缓存 30 天；`= /ws`：WebSocket upgrade、超时 3600s、`proxy_buffering off`；`/api/` 和 `/` 转到后端并带 Host/X-Real-IP/X-Forwarded-For/Proto；`proxy_http_version 1.1`。
 - **`deploy/systemd/campuswall.service`**：`After=network.target minio-campuswall.service`、`Wants=minio-campuswall.service`；`Type=simple`、`User=chuanyuuu`、`Group=chuanyuuu`、`WorkingDirectory=/home/chuanyuuu/projects/CampusWall`、`ExecStart=/home/chuanyuuu/projects/CampusWall/build/campuswall`；`Restart=on-failure`、`RestartSec=2`；`WantedBy=multi-user.target`。
 - **`deploy/systemd/minio-campuswall.service`**：`User=minio-user`、`Group=minio-user`、`EnvironmentFile=/etc/default/minio-campuswall`、`ExecStart=/usr/local/bin/minio server $MINIO_OPTS $MINIO_VOLUMES`、`Restart=on-failure`、`LimitNOFILE=65536`、`After=network.target`、`WantedBy=multi-user.target`。
 - **`deploy/cloud/install.sh`**：云服务器自动化安装脚本（Bash + Python 标准库）；环境变量参数默认 `RELEASE_TAG=v1.0.1`、`INSTALL_DIR=/opt/campuswall`、`PUBLIC_PORT=80`、`BACKEND_PORT=8081`、`MINIO_PORT=9000`、`MINIO_CONSOLE_PORT=9001`、`MINIO_BUCKET=campus-wall`；root/apt/systemd/x86_64/glibc≥2.38 校验；apt 包 nginx/ca-certificates/curl/openssl/python3/libssl-dev/libcurl4-openssl-dev/libsqlite3-dev/libuuid1/zlib1g/libzstd1；安装 MinIO 并校验 SHA-256（`MINIO_BINARY` 可指定本地二进制；若 `/usr/local/bin/minio` 已存在则跳过；`MINIO_URL` 可覆盖为镜像）；下载 release asset 及 `.sha256` 校验后解压（`LOCAL_ARCHIVE` 可跳过下载改用服务器上已上传的发行包；期望包含 `campuswall`、`www`、`config/config.example.json`）；创建 `campuswall`/`minio-user` 系统用户与 `/opt/campuswall/data`；生成/保留 config 与 `/etc/default/minio-campuswall`（root:root 600）；生成 systemd 两个 unit；生成 nginx 站点（含 `/files/`、`/ws`、`/api`、`/`）并 symlink、移除 default；`systemctl enable` 后顺序重启并等待 `/api/forums`；最后 `ldd` 检查缺库、用 api.ipify 打印访问地址与安全组提醒。
@@ -645,8 +648,8 @@ curl http://127.0.0.1:8081/api/forums
 
 - **`src/common/Config.hpp`**：结构体定义（`DbConfig`、`JwtConfig`、`AuthConfig{bool requireEmailCode=true}`、`MinioConfig`、`campuswall::MailConfig`、`AppConfig{db,jwt,auth,minio,mail}`）及 `AppConfig loadConfig()`；含 `common/MailSender.h`。
 - **`src/common/Config.cpp`**：`readString`（类型安全检查字符串字段）、`readTemplateId`（非负数字/数字字符串，`stoull` 校验消耗全部字符）；读取 `custom_config.db`、`jwt`（校验 secret 非空且非占位值）、`auth.requireEmailCode`（仅当为 bool 时读）、`tencentsdk`（默认 region、templateId）、`minio`（6 个字段）；未提供的字段使用结构体默认值；`cfg.isNull()` 抛异常。
-- **`src/common/ImageUtils.h`**：`namespace campuswall::image`；`inline constexpr std::size_t kMaxImageBytes=5*1024*1024`；声明 `detectImageMime/extensionForMime/randomHex/makeStorageKey`。
-- **`src/common/ImageUtils.cpp`**：JPEG 判断 `FF D8 FF`；PNG 8 字节签名；GIF `GIF87a/GIF89a`；WebP `RIFF....WEBP`；MIME→扩展名 jpg/png/gif/webp；`randomHex` 用 `RAND_bytes` 并转小写 hex；`makeStorageKey` 用 `gmtime_r` + `%Y/%m` 生成 UTC 前缀再加 16 随机字节（32 hex）与扩展名。
+- **`src/common/ImageUtils.h`**：`namespace campuswall::image`；常量 `kMaxImageBytes=5*1024*1024`（头像）、`kMaxPostImageBytes=20*1024*1024`（发帖图片）、`kMaxVideoBytes=100*1024*1024`（视频）；声明 `detectImageMime/extensionForMime/detectVideoMime/extensionForVideoMime/randomHex/makeStorageKey`。
+- **`src/common/ImageUtils.cpp`**：JPEG 判断 `FF D8 FF`；PNG 8 字节签名；GIF `GIF87a/GIF89a`；WebP `RIFF....WEBP`；MIME→扩展名 jpg/png/gif/webp；`detectVideoMime` 解析 ISO BMFF `ftyp` 的 major/compatible brand（`qt  `→video/quicktime；`isom/mp41/mp42/avc1/...`→video/mp4，不把 `heic/heif` 当视频）及 EBML `1A45DFA3` 前 4096 字节含 `webm` →video/webm；`extensionForVideoMime` → mp4/webm/mov；`randomHex`、`makeStorageKey` 同前。
 - **`src/common/Logger.hpp`**：`LogLevel{Debug,Info,Warn,Error,Off}`；`Logger` 单例（`setLevel`、`setFile(path,maxBytes=10MB,maxFiles=5)`、`log(level,file,line,msg)`、`enabled`），私有 `rotateIfNeeded/openFile`；`LoggerStream` 用 `operator<<` 累积到 `ostringstream`，析构提交 `Logger::log`；宏 `LOG_DEBUG/INFO/WARN/ERROR` 捕获文件/行号。
 - **`src/common/Logger.cpp`**：`levelName`、`timestamp`（毫秒）与 `shortFile` 辅助；打开的日志文件追加写入（`setFile`）；`rotateIfNeeded` 超过 `maxBytes` 时轮转 `.1~.maxFiles`；`log` 低于级别直接返回，按级别写 stdout（Debug/Info）或 stderr（Warn/Error），有文件则写入并 Error 时 flush；输出格式 `时间 [LEVEL] 文件:行 消息`；注意日志输出与 trantor 日志宏可能重定义（部分包含顺序会告警）。
 - **`src/common/MailSender.h`**：`MailConfig`、`MailResult{success,messageId,errorCode,errorMessage,requestId}`；`MailSender` 删除拷贝、私有构造/析构、`Impl` pimpl、`mutable mutex_`；`instance/init/initialized/sendTemplate/sendTemplateAsync` 接口；注释说明 async 回调在工作线程执行。
@@ -710,16 +713,16 @@ curl http://127.0.0.1:8081/api/forums
 - **`src/service/ForumService.hpp/.cpp`**：见 5.6；额外细节：`utf8Length` 按 UTF-8 首字节计数；创建/删除事务；删除时 `threads().softDeleteByForum`、`replies().softDeleteByForum`、`attachments().softDeleteByForum`、`forums().softDelete`。
 - **`src/service/ThreadService.hpp/.cpp`**：全部 DTO 结构字段（含 `authorAvatarUrl`）；方法列表（详见 5.6）；实现：`listThreads` 查 `threads().list(query,viewerId)`→buildDTOs；按用户/公开/搜索类似；`createThread` 先校验 title/content/forum/权限（role/postRoleMin，游客限制附件），事务创建帖子 + `findForBind`/`bindToThread` + 计数；`getThreadDetail` 读帖+附件+likes/favorites，匿名/作者/管理员/头像/`canDelete`；`toggleLike/Favorite` 事务更新 likes/favorites 和计数；`listReplies` JOIN+头像+匿名；`createReply` 校验长度/父回复和版块，事务 create+replyCount 增量；`deleteThread` 权限与级联软删+计数；buildDTOs 取详情、封面、作者头像/名/管理员、liked/favorited。
 - **`src/service/UserService.hpp/.cpp`**：`UserDetailDTO{id,username,avatarUrl,bio,role,createdAt}`；`getUserDetail` 返回头像 URL; `modifyPassword` 校验旧密码/新密码长度/不同、更新 hash+salt 并 revokeAllByUser 事务；`modifyUserName` 长度、非重名、更新；`modifyBio` 200 字限制；`updateAvatar` 校验图片类型/大小、随机 key、MinIO 上传、更新 avatar_key、旧对象删除、返回 `/files/key`；错误处理与日志。
-- **`src/service/AttachmentService.hpp/.cpp`**：`UploadedAttachmentDTO{id,url,mimeType,fileSize,filename}`；构造保存 db/minio 配置；`uploadImage` 上传流程与失败回滚（见 8.3）；`sanitizeFilename` 取 basename、过滤控制字符、截断 160 字节、默认 `image.ext`；`sha256Hex`；`joinUrl` 规整 baseUrl 斜杠。
+- **`src/service/AttachmentService.hpp/.cpp`**：`UploadedAttachmentDTO{id,url,mimeType,fileSize,filename}`；构造保存 db/minio 配置；`uploadAttachment` 上传流程与失败回滚（见 8.3）；`sanitizeFilename` 取 basename、过滤控制字符、截断 160 字节、默认 `attachment.ext`；`sha256Hex`；`joinUrl` 规整 baseUrl 斜杠。
 - **`src/service` 依赖关系**：Service 只使用 `IDatabase` 接口的 Repository；`AuthService` 直接调用 `MailSender`；`AttachmentService`/`UserService` 直接构造 `MinioClient`；`ThreadService` 构造时接收 `const std::string& url` 作为图片 base URL（由 `ThreadController(db_,url)` 传入 main 中的 `appConfig.minio.baseUrl` 局部字符串，生命周期贯穿 app.run）。
 
 ### 12.8 控制器与过滤器、实时
 
 - **`src/controllers/AuthController.hpp/.cpp`**：路由 6 条（register/config/send-code/login/refresh/logout）；构造 `(IDatabase&, bool requireEmailCode=true)`，成员 `requireEmailCode_`；`authConfig` 返回布尔；`registerUser` 读 username/password/email/code（`code` 为空回退 `emailCode`）安全取值；`sendRegisterCode` 捕获 RateLimitError→429、MailDeliveryError→503、其余→400；其他 handler 校验 JSON、调 AuthService 并 try/catch 返回 token/错。
 - **`src/controllers/ForumController.hpp/.cpp`**：路由 3；list 直接读 `db_.forums().listAll()` 生成 JSON（id/name/description/postRoleMin/threadCount/postCount/sortOrder）；create 读登录属性 userId/JSON name/description/postRoleMin→ForumService；delete 先查版块存在→ForumService::deleteForum(userId,forum.name)。
-- **`src/controllers/ThreadController.hpp/.cpp`**：路由 15+；`getViewerId` 读 `userId` 属性（缺失 0）；`viewerRoleOf` 读 `role` 属性；`buildListJson`（含 authorAvatarUrl、coverUrl、isLiked 等）；`buildReplyJson`（含 authorAvatarUrl）；`detail` 返回帖子字段/attachments URL（`fileBase = url_.empty()? "/files/": url_` 自动补 `/`）/authorAvatarUrl；`create` 解析 forumId/title/content/isAnonymous/attachmentIds→ThreadService→201；`createReply` 创建成功后构造通知给帖子/父评论作者（`pushInboxNotification` 写 DB+RealtimeHub 推 `notification`）；`listReplies`；listMine/likes/favorites/user public 等；like/favorite/delete 调 service。
+- **`src/controllers/ThreadController.hpp/.cpp`**：路由 15+；`getViewerId` 读 `userId` 属性（缺失 0）；`viewerRoleOf` 读 `role` 属性；`buildListJson`（含 authorAvatarUrl、coverUrl、isLiked 等）；`buildReplyJson`（含 authorAvatarUrl）；`detail` 返回帖子字段/attachments URL（`fileBase = url_.empty()? "/files/": url_` 自动补 `/`）/authorAvatarUrl；附件项含 `{id,url,mime,filename,size}`；`create` 解析 forumId/title/content/isAnonymous/attachmentIds→ThreadService→201；`createReply` 创建成功后构造通知给帖子/父评论作者（`pushInboxNotification` 写 DB+RealtimeHub 推 `notification`）；`listReplies`；listMine/likes/favorites/user public 等；like/favorite/delete 调 service。
 - **`src/controllers/UserController.hpp/.cpp`**：构造 `(IDatabase&,const MinioConfig&)`，成员 `minio_`；路由详见 5.7；`getUserDetail` 返回头像字段；`getPublicUser` 追加 isFollowing/followsMe/isMutual/followerCount/followingCount；`modifyPassword/UserName/Bio` 解析属性+JSON→UserService；`modifyAvatar` raw body→UserService（400/502 映射）；`searchUsers` 截断去空格、限制 30 字、调 repo 最多 8 个，返回 id/username/avatarUrl（无邮箱/不泄露敏感）；`toggleFollow` 校验自我/目标存在/status 2、插入/删除 follow、返回计数与互关状态。
-- **`src/controllers/AttachmentController.hpp/.cpp`**：两条路由 upload/serveFile；`uploadImage` 读 `userId` 属性，raw body、filename query、Content-Type；调用 AttachmentService；201 JSON `attachmentId,url,mime,size,filename`；400 invalid_argument、502 其他；`serveFile` 三段 path 安全校验，`MinioClient::getObject`；200 设置 Content-Type/Cache-Control 返回 body；404/502；错误写 `std::cerr`（避免 Logger 宏重定义）。
+- **`src/controllers/AttachmentController.hpp/.cpp`**：两条路由 upload/serveFile；`uploadAttachment` 读 `userId` 属性，raw body、filename query、Content-Type；调用 AttachmentService；201 JSON `attachmentId,url,mime,size,filename`；400 invalid_argument、401 未登录、502 其他（含 MinIO 未配置）；`serveFile` 三段 path 安全校验，`MinioClient::getObject`；200 设置 Content-Type/Cache-Control 返回 body；404/502；错误写 `std::cerr`（避免 Logger 宏重定义）。
 - **`src/controllers/ChatController.hpp/.cpp`**：`viewerOf(req)` 解析属性；`messageToJson/notificationToJson`；conversations 返回 peerId/peerName/lastMessage/lastAt/unread/isMutual、unreadTotal；history 返回 peer（id/username/关注状态）、messages（limit 默认 30，before 参数）、mutual/unanswered/canSend（mutual 或 unanswered<3）、limit=3；markRead 调 repo 并给对端 RealtimeHub 发 `read_receipt`；listNotifications(limit 默认30)/markNotificationsRead；错误 JSON 500。
 - **`src/controllers/WsController.hpp/.cpp`**：继承 `WebSocketController<WsController,false>`、`WS_PATH_ADD("/ws")`；`sendJson/sendError`；`handleNewConnection` 从 query token 或 Bearer 取 token，验证 access，失败发 error 并 forceClose；add RealtimeHub，发 hello（unreadMessages/unreadNotifications）；连接关闭 remove；`handleNewMessage` 仅文本，解析 JSON，分发 ping/pm/read/notifications_read，未知类型 sendError；`handlePrivateMessage` 校验 to/非自己/非空/≤3000/目标存在 status≠2、非互关 3 条限制，写消息、发送方 `pm_sent`、接收方 `pm`+fromName+unread；`handleRead` 标记已读并发 read_ok/read_receipt。
 - **`src/controllers/LinkPreviewController.hpp/.cpp`**：header 路由 `/api/link-preview` GET（AuthFilter 公开 GET）；cpp 内辅助函数：HTML 实体解码、URL 解析、`hostIsBlocked`（host 解析/私网 IP 判定）、阻塞地址检查、`curlWrite`、meta 提取、`resolveUrl`、截断 UTF-8 函数、互斥锁 LRU 样式缓存 `cacheGet/cachePut`（>300 清空，TTL 检查）；`preview` 校验 url 长度/协议，先查缓存，再起 detached 线程抓取（curl 超时/重定向/协议/大小限制），解析标题/描述/图片/站点；失败 502 或 400；`queueInLoop` 回 Drogon 线程回调。
@@ -729,7 +732,7 @@ curl http://127.0.0.1:8081/api/forums
 
 ### 12.9 前端入口与核心模块
 
-- **`www/index.html`**：`<meta charset/viewport/color-scheme/theme-color/description>`；标题；多个 favicon/apple-touch-icon；内联脚本读 `localStorage['cw.theme2']`（非 dark/light 时默认 dark）设置 `html[data-theme]`；13 个 CSS 按 base→layout→components→pages→auth→polish→effects→settings→profile→calm→responsive→dark→theme 引入，全部带 `?v=20261225-7`；`<script type=importmap>` 把 `vue` 指向 `./vendor/vue.esm-browser.prod.js`；body 中 `#app` 含 boot-loader；`<script type=module src=./assets/js/main.js?v=...>`。
+- **`www/index.html`**：`<meta charset/viewport/color-scheme/theme-color/description>`；标题；多个 favicon/apple-touch-icon；内联脚本读 `localStorage['cw.theme2']`（非 dark/light 时默认 dark）设置 `html[data-theme]`；13 个 CSS 按 base→layout→components→pages→auth→polish→effects→settings→profile→calm→responsive→dark→theme 引入，全部带 `?v=20261226-1`；`<script type=importmap>` 把 `vue` 指向 `./vendor/vue.esm-browser.prod.js`；body 中 `#app` 含 boot-loader；`<script type=module src=./assets/js/main.js?v=...>`。
 - **`www/assets/js/main.js`**：创建 Vue app；注册全部组件（UiIcon, TopBar, MobileNav, ComposeFab, SideBar, RightSidebar, ToastStack, SearchBox, CaptchaBox, ThreadCard, InfiniteScroll, CreateForumModal, DeleteForumModal, DeleteThreadModal, BackToTop, LinkText, LinkPreview, ImageLightbox）；调用 initTheme/initStore/initRouter/initRealtime/initButtonRipple/initRevealObserver/initGlobalImageZoom；async bootstrap 验证本地 access token（无/过期时用 refresh token 换新，失败 clearSession），然后 `app.mount('#app')`。
 - **`www/assets/js/app.js`**：App 组件；当前视图 computed 映射 route.path；viewKey=route.path；关闭 drawer 的 route watch；模板 `.app-root.is-auth`/drawer-open、TopBar、transition 页面组件 `:is`/`:key`/`:route`、ComposeFab、BackToTop、MobileNav、ToastStack、ImageLightbox。
 - **`www/assets/js/core/http.js`**：`API_BASE`、`ApiError`、`defaultMessage(status)`、`parseBody`、`refreshPromise` 单飞刷新；`refreshSession()` POST `/api/auth/refresh`（带 refresh + Authorization），保存新 token；`request()` 处理 options（method/auth/retry/body/raw/headers/contentType）：到期前刷新、附带 Bearer、raw body 不 JSON 序列化、fetch、401 时刷新并重试一次（保留 headers/raw/contentType）、错误解析 message/status/payload。
@@ -751,7 +754,7 @@ curl http://127.0.0.1:8081/api/forums
 - **`www/assets/js/services/user.js`**：见 6.3；重点 `uploadAvatar(file)` 使用 raw body 变体 `request`、`getUserProfile` 公开、`searchUsers` auth:false、`toggleFollow` 空 JSON body。
 - **`www/assets/js/services/messages.js`**：`listConversations()`、`getConversation(peerId,{limit,before})` 拼 query、`markConversationRead(peerId)`、`listNotifications(limit)`、`markNotificationsRead()`；全部走 auth request。
 - **`www/assets/js/services/preview.js`**：`getLinkPreview(url)` 调 `/api/link-preview?url=...`。
-- **`www/assets/js/services/attachments.js`**：`uploadImage(file)` 用 raw request 提交 `/api/attachments/upload?filename=...`，contentType file.type，返回 JSON。
+- **`www/assets/js/services/attachments.js`**：`uploadAttachment(file)`（兼容导出 `uploadImage`）用 raw request 提交 `/api/attachments/upload?filename=...`，contentType file.type，返回 JSON。
 - **`www/assets/js/components/AccountSettings.js`**：见 6.4/8.4；额外：`loadProfile` 调 `getUserDetail(userId)`；`pickAvatar` 清空 file input 后 click；`onAvatarPick` 检查 MIME 正则和 5MB、设置 uploading/error、`uploadAvatar`→更新 profile.avatarUrl+updateSessionAvatar+toast；`saveUsername` 更新 `updateSessionUsername`，`saveBio`，密码校验 `validatePassword`（旧/新/确认、≥6、不能相同）→`updatePassword`→clearSession→navigate auth；模板包含错误 transition、头像上传卡片、加载/失败状态卡。
 - **`www/assets/js/components/TopBar.js`**：见 6.4；额外：`loginHref` 根据当前 route/query 构造 redirect；search debounce 200ms 并发查 threads/users 取最多 4/3；`onDocumentClick` 关闭菜单/搜索，`onSearchKeydown` Esc；`watch session` 菜单关闭；`watch userId → getUserDetail → updateSessionAvatar`（immediate）；模板包含桌面导航/更多菜单/移动汉堡、搜索 dropdown、未读 badge、用户 dropdown 菜单、退出。
 - **`www/assets/js/components/SideBar.js`**：见 6.4；额外：`isHome/isHot/isFollowing/isForums/isSearch/isMe/isMessages/isNotifications` 由 route path/query 计算；`loadForums` 用 `listForums` 写 categories；`onForumsChanged` 监听 `cw:forums-changed`；模板导航、分类折叠、我的/社区、热门标签、账号卡片（头像 img 或 initial）。
@@ -778,8 +781,8 @@ curl http://127.0.0.1:8081/api/forums
 - **`www/assets/js/pages/AuthPage.js`**：见 6.5/8.1；主要 state：mode/form/errors/loading/showPassword/formShake/captchaRef/session/codeSending/codeCooldown/emailCodeRequired/codeButtonText/bgSrc/bgReady/bgFailed；钩子 `loadBackground/loadAuthConfig/clearError(s)/triggerShake/validateField/validateAll/refreshCaptcha/stopCodeCooldown/startCodeCooldown/sendCode/switchMode/safeRedirect/submit/loadAuthConfig`；模板分栏品牌背景、登录/注册 tabs、用户名/密码+(确认密码)+邮箱+(邮箱验证码及发送按钮，v-if emailCodeRequired)+登录图形验证码（v-if mode login）、记住我、提交；`index.html` 版本 -7。
 - **`www/assets/js/pages/ForumHome.js`**：state forums/threads/loading/error/loadingMore/hasMore/showCreateForum/deleteTarget/newHintCount 等；computed activeTab/forumNames/displayThreads/hotThreads/greeting/hourLine/todayText/showNewHint/newHintText；方法 scrollHot/checkNewThreads/refreshNewThreads/loadForums/loadThreads/isAdminOnly/openCreateForum/handleForumCreated/askDeleteForum/handleForumDeleted；无限滚动加载（cursor 使用最后帖 createdAt/id）；关注/热门/最新分别调 listThreads；模板欢迎区/热门轮播/feed tabs/新帖提示/版块卡片与创建删除弹窗/帖子列表。
 - **`www/assets/js/pages/ForumDetail.js`**：`forumId` 从 route.path 解析；forum/threads/loading/error/loadingMore/hasMore/adminOnly/canPost/session；newHint 检查；`loadForum/loadThreads/load`；mounted/visibilitychange/hashchange/卸载清理；模板版块 hero、发帖按钮（canPost 否则仅管理员提示/登录入口）、帖子列表、新帖提示、创建/删除弹窗？
-- **`www/assets/js/pages/ThreadDetail.js`**：见 6.5；state thread/forums/replies/replyForm/replyError/replyParent/replySubmitting/likeBusy/favoriteBusy/showDeleteThread/shareOpen/shareWrapRef/shareUrl/expandedReplyIds/mention*；computed forumName/forumHref/loginHref/displayContent/threadPreviewLink/contentHtml/attachments/canDelete/authorHref/replyThreads；methods toggleShareMenu/closeShareMenu/onShareDocClick/copyTextFallback/copyShareLink/nativeShare/loadThread/loadForums/loadReplies/load/onToggleLike/onToggleFavorite/startReply/cancelReply/submitReply/parentLabel/openDeleteThread/handleThreadDeleted/loadMentionUsers/detectMention/onDockInput/onDockBlur/pickMention/onDockKeydown/goLogin/onContentClick/replyAuthorHref/expandThreadForReply；滚动定位评论/加载更多；模板详情卡+附件+互动+分享+删除弹窗+评论树+固定评论输入条。
-- **`www/assets/js/pages/ThreadCreate.js`**：见 6.5/8.3；state forums/form/errors/submitting/mdMode/mdCollapsed/mdTextarea/fileInput/localImages/selectedTags/tagOptions/mention*/localImages；methods toggleTag/applyEdit/prefixLine/pickImage/uploadPickedImage/onPickFiles/removeLocalImage/insertImageUrl/loadMentionUsers/detectMention/onContentInput/onContentBlur/pickContentMention/onContentKeydown/canPostIn/applyPreset/loadForums/clearError/validate/showValidationFeedback/submit；`onBeforeUnmount` revoke blob URLs；模板版块 select、标题、Markdown 工具栏（含上传按钮）、预览/分屏、图片来源预览/上传状态、上传图片按钮与隐藏 file input、标签 chips、匿名 checkbox、取消/提交；`submit` 生成 attachmentIds 并调 createThread。
+- **`www/assets/js/pages/ThreadDetail.js`**：见 6.5；state/方法同名；模板附件区分：`String(attachment.mime).startsWith(video/)` → `.attachment-video-wrap` 内 `<video class="attachment-video" controls playsinline preload="metadata">` + `.attachment-video-download` 新标签打开/下载；`image/` → `.attachment-image` `<img loading=lazy>`；其他 → `.attachment-file` 显示 `attachment.filename || 附件 id`。
+- **`www/assets/js/pages/ThreadCreate.js`**：见 6.5/8.3；state forums/form/errors/submitting/mdMode/mdCollapsed/mdTextarea/fileInput/localMedia/selectedTags/tagOptions/mention*/mediaSeq；常量 MAX_MEDIA/MAX_IMAGE_BYTES/MAX_VIDEO_BYTES 与正则；方法 mediaTypeOf/mediaKindOf/toggleTag/applyEdit/prefixLine/pickMedia/uploadPickedMedia/onPickFiles/removeLocalMedia/insertImageUrl/...；`onBeforeUnmount` revoke blob URLs；模板：媒体选择由 `.compose-media-input-wrap` 内透明 `input#compose-media-input`（accept=image/*,video/*, multiple，disabled `!loggedIn || localMedia.length>=4`）覆盖「上传图片/视频」按钮，`@change=onPickFiles`；工具栏按钮调用 pickMedia；两处预览循环按 `media.kind==video` 显示 `<video muted playsinline preload=metadata>` + `.media-kind-badge`，否则 `<img>`；状态「上传中/失败」覆盖层、移除按钮、提示文字和 `attachmentIds` 由本地 `localMedia` 过滤。
 - **`www/assets/js/pages/UserProfile.js`**：state profile/threads/forums/load errors/followBusy；computed userId/tab/meta/isSelf/loggedIn/followLabel/forumNames；`loadProfile`（getUserProfile）、`loadThreads`（listUserThreads/Likes/Favorites without cursor and hasMore）、`onToggleFollow`（未登录去 auth redirect）；mounted watch tab；模板用户 hero（头像 img 或首字母、名字/管理员 badge/角色 badge、关注数/粉丝数/简介）、编辑/关注/私信入口、tabs、帖子列表/空态/无限滚动。
 - **`www/assets/js/pages/MyActivity.js`**：TAB_META 三组；props route；computed tab/meta/pageTitle/pageSub/session/loginHref/forumNames；load(reset) 拉 my threads/likes/favorites（settings 跳过）；mounted/watch tab；模板 tab nav、帖子列表/加载/空态、登录提示；`tab==='settings'` 渲染 AccountSettings。 
 - **`www/assets/js/pages/SearchPage.js`**：keyword/searchType/threads/users/loading/errors/hasMore/searched 等；computed forumNames；runSearch/runUserSearch/scheduleSearch/setType/submit/useSuggestion；watch route.query.type/q/keyword；mounted；模板搜索头/关键词输入/类型切换（帖子/用户）/结果列表/空态/热门标签建议。
@@ -792,7 +795,7 @@ curl http://127.0.0.1:8081/api/forums
 
 - **`www/assets/css/base.css`**：`:root` 颜色/字体/圆角/阴影变量；reset（box-sizing/margin/padding/body/scrollbar）；`a`/input 基础；`.ui-icon`；`.avatar`/`.avatar-lg` + `.avatar-img` 图片铺满（`overflow:hidden`、object-fit cover）；通用 `.btn`/`.ghost-btn`/`.icon-btn`/`.input`/`.textarea`/`.select`；`.badge`/`.form-field`/`.field-error`/`.form-alert`/`.spinner`；`.skeleton`；过渡 `.page-enter/leave` 基本版；响应式小工具。
 - **`www/assets/css/layout.css`**：`.page-shell`/`.layout`/`.center-column`/左右侧栏宽度与 sticky；`.topbar`、`.brand`、导航、搜索盒、用户 chip、`.user-dropdown`；`.x-nav`/`.x-account`/分类；移动底栏 `.bottom-nav`；`compose-fab` 固定右下（56px、z-index 46、圆角、阴影）；`.toast-stack`（固定右上/动画）等。
-- **`www/assets/css/components.css`**：`.search-box`；`.post-row/.post-main/.post-head/.post-author/.post-avatar...`；`.thread-card`/`.forum-card`/`.state-card`/`.empty-state`；表单/下拉/标签/分页骨架；帖子详情 `.thread-detail-card`、`.thread-avatar--lg`、`.thread-content`、`.thread-actions`、`.action-btn`；附件 `.attachment-grid`（grid auto-fill minmax 160px；单张不强制宽高比）`.attachment-image`（display:block;width:fit-content;max-width:100%;border-radius 16px;background;无 aspect-ratio 裁剪）`.attachment-image img`（width/height auto,max-width100%,max-height480px,object-fit contain）；回复 `.reply-card/.reply-avatar/.reply-body...`；评论区固定底 dock `.comment-dock`；`.back-to-top` fixed（ripple 保护对象）；`.new-threads-hint` fixed；聊天/消息样式等；`.post-avatar` 等 skeleton 样式。
+- **`www/assets/css/components.css`**：`.search-box`、帖子/版块/表单/回复/评论固定 dock 等既往样式；附件 `.attachment-grid`（auto-fill minmax 160px）+ `.attachment-image`（无固定 aspect-ratio、fit-content）、`.attachment-video-wrap`（grid-column:1/-1、max-width 720px）、`.attachment-video`（width 100%、max-height 480px、background #000、object-fit contain、圆角边框）、`.attachment-video-download`；媒体选择 `.compose-media-input-wrap`（relative inline-flex）、`.compose-media-input`（absolute inset 0、宽高 100%、opacity 0、z-index 3、cursor pointer、禁止态默认指针）。
 - **`www/assets/css/pages.css`**：首页 feed tabs、section head、搜索 header、个人主页 hero 布局的基础样式（`.welcome-*` 等部分在 theme 中覆盖）。
 - **`www/assets/css/auth.css`**：登录/注册整页布局：`.auth-page` 背景/光晕；`.auth-layout` 双栏卡片（左侧 `.auth-brand` 品牌渐变+校徽+水印+卖点，右侧 `.auth-panel` 表单）；`.auth-tabs` 滑块 `.auth-tab-indicator`；表单 `.auth-form`、输入框高度 (46px)、`.input-wrap`/`.input-icon`；`.captcha-row`/`.captcha-canvas`；`.submit-btn` 渐变；`.auth-footer-note`；`.code-row`（flex gap 10）`.code-send-btn`（高 46、min-width 118、边框/浅蓝底/禁用透明、`@media max-width 420` 缩小）；`.password-toggle`、`.remember-row` 等；@media ≤900 单栏布局。
 - **`www/assets/css/polish.css`**：视觉精修覆盖：头像 tone 色板、欢迎区渐变/光晕、卡片阴影、版块横幅、按钮悬停/边缘、输入/表格细化、徽章渐变；`.compose-fab` 渐变与 hover 浮起、`.submit-btn` 渐变等（部分会被后续 theme/calm 覆盖）。
@@ -802,7 +805,7 @@ curl http://127.0.0.1:8081/api/forums
 - **`www/assets/css/calm.css`**：简洁皮肤覆盖层：白底、去渐变/毛玻璃/阴影，收紧字号/间距；feed tab、帖子、版块、回复头像无阴影；`.user-hero-avatar` 60px；`.settings-avatar` 52px；覆盖 `compose-fab` 纯蓝/无动画等。加载在 responsive 前，因此可在手机上再被 responsive 修正。
 - **`www/assets/css/responsive.css`**：断点（约 820px/560px 等）；移动端显示 `.bottom-nav` 并隐藏左/右侧栏；`.compose-fab` 位置 right 16/bottom calc(70px + safe-area)；`.post-avatar` 38px；`.detail-topbar` 等边距；forum/user hero 字号；mobile drawer 等；也有 grid 调整。
 - **`www/assets/css/dark.css`**：`html[data-theme="dark"]` 下重定义 CSS 变量（背景/墨色/分隔线/soft/hover 等）与特定组件浅色覆盖（卡片/输入/边框/头像 border）；只改颜色不改布局；最后加载保证优先级。
-- **`www/assets/css/theme.css`**：Aurora 设计系统（深色默认）作用于 `.app-root:not(.is-auth)`：全局变量/卡片/顶栏/侧栏/导航/帖子/输入聚焦/标签/按钮动效（含 hover 缩放、ripple）；`.page-enter/leave` 过渡、`.reveal`、lightbox 固定背景、点赞粒子固定、响应式 sidebar drawer；**关键规则**：`.app-root .btn-ripple-host { position:relative!important; overflow:hidden!important; }`、`.app-root .btn-ripple-clip { overflow:hidden!important; }`、`.app-root .compose-fab.btn-ripple-host, .app-root .back-to-top.btn-ripple-host { position:fixed!important; }`、`.btn-ripple` 动画；.app-root 的默认字体/颜色/链接等。
+- **`www/assets/css/theme.css`**：Aurora 设计系统（深色默认）作用于 `.app-root:not(.is-auth)`：全局变量/卡片/顶栏/侧栏/导航/帖子/输入聚焦/标签/按钮动效（含 hover 缩放、ripple）；`.page-enter/leave`、`.reveal`、lightbox、点赞粒子、sidebar drawer；波纹与 fixed 定位保护规则；本轮为 `.app-root:not(.is-auth) .img-preview-item img/.img-preview-item video` 添加统一铺满/黑底样式，并新增 `.media-kind-badge`（视频角标）。
 
 ### 12.12 静态资源、模板与不提交文件
 
@@ -810,7 +813,7 @@ curl http://127.0.0.1:8081/api/forums
 - **`www/assets/images/apple-touch-icon.png`**：180×180 左右 Apple touch 图标；`favicon-16.png`/`favicon-32.png`/`favicon-48.png`/`favicon-64.png`/`favicon-192.png`：对应尺寸 PNG 图标；`school-logo.png`：校徽（顶部栏品牌、登录品牌区水印、登录页背景徽章）。
 - **`www/vendor/vue.esm-browser.prod.js`**：Vue v3.5.48 官方 ESM browser production 单文件（注释头 `vue v3.5.48`，MIT license），约 65KB/1 个压缩长行（`wc -l` 14）；通过 import map 以裸标识符 `vue` 使用。
 - **`www/assets/js/components/UiIcon.js`**：头文件说明见组件表；当前图标集合包含 home/compass/flame/bell/message/user/users/search/image/upload/lock/mail/comment/heart/bookmark/share/edit/plus/… 等名称（具体见 `ICONS` 对象）。
-- **`www/assets/css/*.css`** 文件清单如上 13 个，全部由 `index.html` 最后 `?v=20261225-7` 加载；构建复制到 `build/www/assets/css/`。
+- **`www/assets/css/*.css`** 文件清单如上 13 个，全部由 `index.html` 最新 `?v=20261226-1` 加载；构建复制到 `build/www/assets/css/`。
 - **`www/assets/js/*.js`** 全部 ESM（无构建、无 import alias，除 vue 由 import map 映射）。
 - **`config/config.example.json`**：见 12.1（新增未配置模板，GitHub 可见，无真实密钥）。
 - **本地未提交运行文件**：`config/config.json`、`build/campus.db`、`build/campus.db-*`、根 `campus.db*`、`build/www` 的旧副本等；不要手动编辑 build 下的副本，根目录服务读取的是根目录数据。
@@ -820,8 +823,8 @@ curl http://127.0.0.1:8081/api/forums
 | 主题 | 关键文件 | 当前行为 |
 |---|---|---|
 | 邮箱验证码 | `AuthPage.js`, `AuthService.*`, `AuthController.*`, `Config.*`, `config/config.example.json` | `auth.requireEmailCode=false`；注册不要求 code，前端隐藏输入/发送按钮；`GET /api/auth/config` 返回 false；`send-code` 返回 400「邮箱验证码功能已关闭」；切 true 恢复全部校验 |
-| 附件上传 | `AttachmentService.*`, `AttachmentController.*`, `ImageUtils.*`, `MinioClient.*`, `ThreadCreate.js`, `services/attachments.js` | 登录用户 raw body 上传（魔数/5MB），返回 `attachmentId`；发帖 `attachmentIds` 绑定；详情 `attachments[].url` |
-| 附件显示 | `ThreadController.cpp`, `AttachmentController::serveFile`, `MinioClient::getObject`, `components.css`, nginx `/files/` | nginx 8080 与 Drogon 8081 均可访问 `/files/YYYY/MM/key.ext`；不裁剪，保持比例，最大高 480px |
+| 附件上传 | `AttachmentService.*`, `AttachmentController.*`, `ImageUtils.*`, `MinioClient.*`, `ThreadCreate.js`, `services/attachments.js`, `components.css`, `theme.css` | 登录用户 raw body 上传图片/视频；图片 ≤20MB、视频 ≤100MB，按魔数识别 JPG/PNG/GIF/WebP/MP4/WebM/MOV；返回 `attachmentId`；发帖 `attachmentIds` 绑定；详情 `attachments[].url`、`mime`、`filename`、`size`；前端透明原生 input 适配手机端 |
+| 附件显示 | `ThreadController.cpp`, `AttachmentController::serveFile`, `MinioClient::getObject`, `components.css`, `ThreadDetail.js`, nginx `/files/` | nginx 8080 与 Drogon 8081 均可访问 `/files/YYYY/MM/key.ext`；图片不裁剪保持比例；视频 `<video controls playsinline preload=metadata>`，nginx 提供 Range/流式，另附新标签页打开/下载链接 |
 | 头像 | `UserController.cpp`, `UserService.*`, `AccountSettings.js`, `TopBar.js`, `SideBar.js`, `ThreadCard.js`, `ThreadDetail.js`, `UserProfile.js` | 账号设置上传→MinIO→`users.avatar_key`；user detail/public、threads/replies 返回 `avatarUrl`/`authorAvatarUrl`；匿名置空；各头像区显示图片或首字母 |
 | 发帖 FAB | `ComposeFab.js`, `ripple.js`, `theme.css` | `/new` 不再隐藏 FAB；fixed 定位不被 ripple 布局类覆盖；点击正常进 `/new`，再次点击滚回表单顶部 |
 | 部署 | `deploy/*`, `CMakeLists.txt`, `src/main.cpp` | nginx 8080 → 后端 8081；MinIO 9000；systemd `campuswall`/`minio-campuswall`/`nginx` 已 enabled/active；`config/config.example.json` 供新环境使用 |

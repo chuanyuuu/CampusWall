@@ -10,7 +10,7 @@
 - **后端**：C++20 + Drogon + SQLite3 + cpp-jwt + OpenSSL
 - **邮件**：腾讯云 SES C++ SDK（`MailSender`，模板邮件）
 - **前端**：原生 JavaScript + Vue 3（ESM 浏览器版本，免打包）+ Hash 路由
-- **存储与部署**：MinIO（S3 兼容对象存储，图片上传）+ nginx（反向代理 /files/ 与 WebSocket）
+- **存储与部署**：MinIO（S3 兼容对象存储，图片/视频上传）+ nginx（反向代理 /files/ 与 WebSocket）
 - **部署形态**：nginx 对外监听 8080；Drogon 在本机 8081 提供 `/api/*` JSON 接口和 `www/` 静态前端
 
 ---
@@ -110,7 +110,7 @@
 - 管理员作者金色“管理员”角标（匿名管理员帖子不显示）
 - 用户主页：查看他人的发布（不含匿名帖）、点赞、收藏
 - 注册邮箱验证码：发送按钮 + 60 秒倒计时（当前由配置临时关闭；登录仍使用图形验证码）
-- 发帖图片上传：选择图片上传到 MinIO，带预览/上传中/失败状态，发帖后展示附件图
+- 发帖媒体上传：手机端和桌面端都可上传图片和视频（MP4、WebM、MOV）；支持预览/上传中/失败状态，详情页用原生 video 播放（controls、playsinline），带新标签页打开/下载链接
 - 账号设置：上传/更换头像、修改用户名、个人简介、密码；头像在顶部栏、个人主页、帖子和评论中显示
 - 响应式布局、登录/注册、验证码、无限滚动等
 
@@ -251,7 +251,7 @@ cp config/config.example.json config/config.json
   ],
   "app": {
     "number_of_threads": 4,
-    "client_max_body_size": "20M",
+    "client_max_body_size": "120M",
     "document_root": "./www",
     "home_page": "index.html"
   },
@@ -292,7 +292,7 @@ cp config/config.example.json config/config.json
 | `app.document_root` | 静态站点目录，默认 `./www` |
 | `app.home_page` | 默认首页文件 `index.html` |
 | `app.number_of_threads` | Drogon 工作线程数 |
-| `app.client_max_body_size` | 请求体大小上限 |
+| `app.client_max_body_size` | 请求体大小上限；当前 `120M`，需与 nginx 的 `client_max_body_size 120m` 保持一致（视频单文件上限 100MB） |
 | `custom_config.db.sqlite_path` | SQLite 数据库文件路径，相对当前工作目录，默认 `campus.db` |
 | `custom_config.db.backend` | 可选，默认/当前仅支持 `sqlite` |
 | `custom_config.jwt.secret` | JWT HS256 签名密钥；不能为空，也不能保持占位值，否则启动失败 |
@@ -393,16 +393,17 @@ MailSender::instance().sendTemplateAsync(
 
 未配置 SES 或发送失败时，`send-code` 返回 `503`，前端在邮箱验证码字段下显示提示（不会写入验证码记录）。发送成功后若重复请求，返回 `429` 及 `retryAfter`。当前环境 `tencentsdk` 凭据为空，并且已通过 `requireEmailCode=false` 临时关闭邮箱验证码，因此现在不会发送验证码邮件；需要恢复时先填入真实 SES 配置，再把 `requireEmailCode` 改为 `true` 并重启后端。
 
-### 4.3 MinIO 图片上传与 nginx
+### 4.3 MinIO 图片/视频上传与 nginx
 
 当前环境已经安装并配置 MinIO Community 与 nginx，详细安装记录、systemd 服务和配置模板见 [deploy/README.md](deploy/README.md)。
 
 - MinIO API `127.0.0.1:9000`，bucket `campus-wall`，数据目录 `/var/lib/minio/campus-wall`，systemd 服务 `minio-campuswall.service`。
 - nginx 对外监听 `0.0.0.0:8080`，Drogon 改为只监听 `127.0.0.1:8081`；`/api/*`、`/ws` 和静态前端反代到 Drogon，`/files/<key>` 反代到 MinIO bucket（只读公开）。Drogon 自身也提供 `GET /files/<年>/<月>/<文件>` 的只读 MinIO 转发，因此直接访问 `http://127.0.0.1:8081` 时附件图片也能显示（正常入口仍推荐 `http://localhost:8080`）。
-- 上传接口需要登录：`POST /api/attachments/upload?filename=文件名`，请求体是图片二进制，`Content-Type: image/jpeg|png|gif|webp`。返回 `{ attachmentId, url, mime, size, filename }`。
-- 前端发帖页选择图片后立即上传并显示缩略图；发帖时把上传成功的 `attachmentId` 数组放进 `attachmentIds`；帖子详情通过 `/files/...` 显示图片，帖子列表的 `coverUrl` 使用首张图片。
+- 上传接口需要登录：`POST /api/attachments/upload?filename=文件名`，请求体是图片或视频二进制，`Content-Type` 可为 `image/jpeg|png|gif|webp` 或 `video/mp4|webm|quicktime`（后端按文件头魔数识别，不信任扩展名/Content-Type）。返回 `{ attachmentId, url, mime, size, filename }`。
+- 前端发帖页选择图片/视频后立即上传并显示预览；发帖时把上传成功的 `attachmentId` 数组放进 `attachmentIds`；帖子详情通过 `/files/...` 显示图片，视频使用 `<video controls playsinline preload="metadata">` 播放（并提供新标签页打开/下载链接）；帖子列表的 `coverUrl` 只取首张图片附件，纯视频帖无图片封面。
 - 个人头像同样存入该 MinIO bucket：`POST /api/user/avatar` 更新 `users.avatar_key`，前端账号设置上传后会在顶部栏、侧栏、个人主页、帖子与评论中显示。
-- 单张图片上限 5MB，发帖页最多 4 张（后端附件绑定上限 9 个）；后端按文件头校验真实图片格式，文件名只作展示用途，存储键是随机生成的。
+- 发帖媒体上限：JPG/PNG/GIF/WebP 单张 20MB，MP4/WebM/MOV 单个 100MB；发帖页最多 4 个图片/视频（合计，后端附件绑定上限 9 个）；头像仍为 5MB。后端按文件头校验图片/视频容器，视频不做服务端转码/封面提取，文件名只作展示用途，存储键是随机生成的。
+- Drogon 与 nginx 的请求体上限均需为 120M（`app.client_max_body_size` 与 `client_max_body_size`）；发帖图片/视频上传、头像上传共用这些上限，但头像由业务代码额外限制 5MB。
 - 后端启动时会自动检查/创建 bucket 并设置公开只读策略；如果 MinIO 尚未启动，日志会提示 `MinIO storage not ready`，服务仍可运行但上传会失败。
 
 配置：`custom_config.minio.endpoint=127.0.0.1:9000`、`access_key/secret_key`、`bucket=campus-wall`、`base_url=/files/`。`/files/` 是相对路径；推荐通过 nginx 的 `http://localhost:8080` 访问，直接访问 `http://127.0.0.1:8081` 时 Drogon 也提供同路径的只读文件转发。
@@ -449,7 +450,7 @@ sql/sqlite/008_email_verification_codes.sql
 - 角色：`0` 普通用户、`1` 版主、`2` 管理员。
 - 系统保留游客账号：`id = 0`、`username = '__guest__'`，用于满足游客帖子的外键，不能登录。
 - 预置版块：`校园动态`（sort 10）、`浔高瓦友墙`（20）、`浔高GO友墙`（30）、`公告区`（sort 0，`post_role_min = 2`，仅管理员可发帖）。
-- `reports` 表与回复删除目前没有对外接口；`attachments` 上传接口已提供（见 9.4 的附件图片上传），帖子详情会返回已绑定附件的元数据与 URL。
+- `reports` 表与回复删除目前没有对外接口；`attachments` 上传接口已提供（见 9.4 的附件（图片/视频）上传），帖子详情会返回已绑定附件的元数据与 URL。
 
 ---
 
@@ -665,7 +666,7 @@ ADMIN_ACCESS="<管理员账号的 accessToken>"
 | 26 | GET | `/api/users/{id}/likes` | 公开 | 用户点赞过的帖子 |
 | 27 | GET | `/api/users/{id}/favorites` | 公开 | 用户收藏的帖子 |
 | 28 | POST | `/api/auth/send-code` | 公开 | 发送注册邮箱验证码（调用 MailSender） |
-| 29 | POST | `/api/attachments/upload` | 登录 | 上传图片到 MinIO，返回附件 ID 与 URL |
+| 29 | POST | `/api/attachments/upload` | 登录 | 上传图片或视频到 MinIO，返回附件 ID 与 URL |
 | 30 | POST | `/api/user/avatar` | 登录 | 上传/更换个人头像（存入 MinIO，同步全站头像） |
 
 ---
@@ -1189,27 +1190,27 @@ curl -s "$BASE/api/threads/12" -H "Authorization: Bearer $ACCESS"
 字段补充：
 
 - `canDelete`：当前访问者若为作者本人或管理员（role ≥ 2）则为 `true`，否则 `false`；游客查看恒为 `false`；
-- `attachments`：已绑定附件元数据（没有则为空数组）；`url` 由 `custom_config.minio.base_url` 拼接（当前为 `/files/`），通过 nginx 读取 MinIO；上传接口见 9.4 的附件图片上传；列表 `coverUrl` 使用首张图片附件；
+- `attachments`：已绑定附件元数据（没有则为空数组），每项含 `id`、`url`、`mime`、`filename`、`size`；`url` 由 `custom_config.minio.base_url` 拼接（当前为 `/files/`），通过 nginx 读取 MinIO；上传接口见 9.4 的附件（图片/视频）上传；列表 `coverUrl` 使用首张图片附件；
 - 匿名帖：`authorId = 0`、`authorName = "匿名同学"`（作者本人查看时为 `"我（匿名发布）"`）、`isAnonymous = true`、`isAdminAuthor = false`；
 - 帖子不存在、已删除或内容不可用：`404`，`{"code":404,"message":"帖子不存在或已被删除"}`。
 
 ---
 
-#### 附件图片上传
+#### 附件（图片/视频）上传
 
 ```http
 POST /api/attachments/upload?filename=photo.png
 Authorization: Bearer <accessToken>
 Content-Type: image/png
-<图片二进制>
+<图片或视频二进制>
 ```
 
-- 需要登录；仅接受 JPG、PNG、GIF、WebP（后端按文件头判断，不信任扩展名）。
-- 单张最大 5MB；文件存入 MinIO bucket `campus-wall`，`attachments` 表记录元数据并置为就绪（status=1）。
-- 成功：`201 Created`，响应 `{ "attachmentId": 12, "url": "/files/2026/12/xxxx.png", "mime": "image/png", "size": 12345, "filename": "photo.png" }`。
-- 失败：`400`（空文件、不支持的图片格式、超过 5MB）；`401`（未登录）；`502`（MinIO 未配置/不可用，响应 `{code,message}`）。
-- 上传成功后把 `attachmentId` 放进发帖请求的 `attachmentIds`；附件只能绑定一次，且只能由上传者绑定；每次发帖最多 9 个附件（前端上传按钮最多选 4 张，单张 5MB）。
-- 前端发帖页的「上传图片」按钮会立即上传并显示预览状态，上传中/失败时不能发帖。
+- 需要登录；图片支持 JPG、PNG、GIF、WebP，单张最大 20MB；视频支持 MP4、WebM、MOV，单个最大 100MB（后端按文件头判断容器格式，不信任扩展名/Content-Type；HEIC/HEIF 等非支持格式会返回 400）。
+- 文件存入 MinIO bucket `campus-wall`，`attachments` 表记录元数据并置为就绪（status=1）；视频不转码、不提取封面（`width/height/duration_ms/poster_key` 保持空/0）。
+- 成功：`201 Created`，响应 `{ "attachmentId": 12, "url": "/files/2026/12/xxxx.png", "mime": "image/png", "size": 12345, "filename": "photo.png" }`；视频对应 `mime: video/mp4|video/webm|video/quicktime` 与 `.mp4/.webm/.mov` 存储键。
+- 失败：`400`（空文件、不支持的图片/视频格式、超过单文件上限）；`401`（未登录）；`413`（请求体超过 nginx/后端 `client_max_body_size`）；`502`（MinIO 未配置/不可用，响应 `{code,message}`）。
+- 上传成功后把 `attachmentId` 放进发帖请求的 `attachmentIds`；附件只能绑定一次，且只能由上传者绑定；每次发帖最多 9 个附件（前端上传按钮最多选 4 个图片/视频，单张图片 20MB、单个视频 100MB）。
+- 前端发帖页的「上传图片/视频」按钮通过透明原生 file input 覆盖，手机端点击直接唤起原生相册/文件选择器；选择后立即上传，图片显示缩略图、视频显示首帧缩略图与「视频」角标，上传中/失败时不能发帖。
 
 ---
 
@@ -1257,7 +1258,7 @@ curl -s -X POST "$BASE/api/threads" \
 - `请选择要发布的版块`、`版块不存在或已被删除`；
 - `标题不能为空且不能超过100字`、`正文不能为空且不能超过2万字`；
 - `该版块仅管理员可发帖`（`postRoleMin = 2` 且当前用户不是管理员）或 `当前账号没有权限在该版块发帖`；
-- `游客无法上传图片/附件，请登录后再试`；
+- `游客无法上传图片/视频附件，请登录后再试`；
 - 附件 ID 不属于当前用户/未就绪/数量超过 9 时返回对应错误；
 - 游客发帖时 `isAnonymous` 被忽略并强制设为匿名，服务端会使用系统游客账号（id=0）保存，但对外展示为匿名；
 - 携带了无效/过期 `Authorization` 头的游客发帖请求返回 `401`，不会降级为匿名发布。

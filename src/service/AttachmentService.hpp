@@ -19,11 +19,11 @@ public:
     AttachmentService(IDatabase& db, const MinioConfig& minioConfig)
         : db_(db), minio_(minioConfig) {}
 
-    /** Validate an uploaded image and store it in MinIO + attachments metadata. */
-    UploadedAttachmentDTO uploadImage(int64_t userId,
-                                      const std::string& clientFilename,
-                                      const std::string& contentType,
-                                      const std::string& data);
+    /** Validate an uploaded image/video and store it in MinIO + attachments metadata. */
+    UploadedAttachmentDTO uploadAttachment(int64_t userId,
+                                           const std::string& clientFilename,
+                                           const std::string& contentType,
+                                           const std::string& data);
 
 private:
     IDatabase& db_;

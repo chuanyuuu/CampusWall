@@ -6,7 +6,7 @@ import { createThread } from '../services/threads.js';
 import { renderMarkdown } from '../core/markdown.js';
 import { searchUsers } from '../services/user.js';
 import { findMentionTrigger, insertMention } from '../core/mention.js';
-import { uploadImage } from '../services/attachments.js';
+import { uploadAttachment } from '../services/attachments.js';
 
 export default {
   name: 'ThreadCreate',
@@ -38,12 +38,40 @@ export default {
     const mdCollapsed = ref(false);
     const mdTextarea = ref(null);
     const fileInput = ref(null);
-    const localImages = ref([]);
-    const MAX_IMAGES = 4;
-    const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+    const localMedia = ref([]);
+    const MAX_MEDIA = 4;
+    const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+    const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+    const IMAGE_MIME_RE = /^image\/(jpeg|png|gif|webp)$/i;
+    const VIDEO_MIME_RE = /^video\/(mp4|webm|quicktime)$/i;
+
+    function mediaTypeOf(file) {
+      let type = String((file && file.type) || '').toLowerCase();
+      const name = String((file && file.name) || '').toLowerCase();
+      if (type === 'image/jpg') type = 'image/jpeg';
+      if (type === 'video/x-m4v' || type === 'video/m4v') type = 'video/mp4';
+      // 手机浏览器/文件管理器的 MIME 可能为空，按扩展名兜底判断。
+      if (!type || type === 'application/octet-stream') {
+        if (/\.(jpe?g)$/.test(name)) type = 'image/jpeg';
+        else if (/\.png$/.test(name)) type = 'image/png';
+        else if (/\.gif$/.test(name)) type = 'image/gif';
+        else if (/\.webp$/.test(name)) type = 'image/webp';
+        else if (/\.(mp4|m4v)$/.test(name)) type = 'video/mp4';
+        else if (/\.webm$/.test(name)) type = 'video/webm';
+        else if (/\.mov$/.test(name)) type = 'video/quicktime';
+      }
+      return type;
+    }
+
+    function mediaKindOf(type) {
+      if (IMAGE_MIME_RE.test(type)) return 'image';
+      if (VIDEO_MIME_RE.test(type)) return 'video';
+      return '';
+    }
+
     const tagOptions = ['日常', '求助', '分享', '吐槽', '活动', '学习'];
     const selectedTags = ref([]);
-    let imageSeq = 0;
+    let mediaSeq = 0;
     const contentPreviewHtml = computed(function () {
       return renderMarkdown(form.content);
     });
@@ -79,16 +107,22 @@ export default {
       form.content = next;
       nextTick(function () { if (!el) return; el.focus(); const p2 = pos + prefix.length; el.setSelectionRange(p2, p2); });
     }
-    function pickImage() {
-      if (!loggedIn.value) { showToast('登录后才能上传图片', 'info'); return; }
-      if (localImages.value.length >= MAX_IMAGES) { showToast('最多上传 4 张图片', 'info'); return; }
+    function pickMedia() {
+      if (!loggedIn.value) { showToast('登录后才能上传图片或视频', 'info'); return; }
+      if (localMedia.value.length >= MAX_MEDIA) { showToast('最多上传 4 个图片或视频', 'info'); return; }
       if (fileInput.value) { fileInput.value.value = ''; fileInput.value.click(); }
     }
-    async function uploadPickedImage(item, file) {
+    async function uploadPickedMedia(item, file) {
       try {
-        const data = await uploadImage(file);
+        const data = await uploadAttachment(file);
         if (!data || !data.attachmentId) throw new Error('服务器返回的数据不完整');
         item.attachmentId = Number(data.attachmentId);
+        if (data.mime) {
+          item.mime = String(data.mime).toLowerCase();
+          const kind = mediaKindOf(item.mime);
+          if (kind) item.kind = kind;
+        }
+        if (data.url) item.url = data.url;
         item.status = 'done';
         item.error = '';
       } catch (error) {
@@ -101,24 +135,27 @@ export default {
       const input = event.target;
       const files = Array.from((input && input.files) || []);
       if (input) input.value = '';
-      if (!loggedIn.value) { showToast('登录后才能上传图片', 'info'); return; }
-      const remain = MAX_IMAGES - localImages.value.length;
-      if (remain <= 0) { showToast('最多上传 4 张图片', 'info'); return; }
+      if (!loggedIn.value) { showToast('登录后才能上传图片或视频', 'info'); return; }
+      const remain = MAX_MEDIA - localMedia.value.length;
+      if (remain <= 0) { showToast('最多上传 4 个图片或视频', 'info'); return; }
       const picked = files.slice(0, remain);
       picked.forEach(function (file) {
-        if (!/^image\/(jpeg|png|gif|webp)$/i.test(file.type)) { showToast('仅支持 JPG、PNG、GIF、WebP 图片', 'error'); return; }
-        if (file.size > MAX_IMAGE_SIZE) { showToast('单张图片不能超过 5MB', 'error'); return; }
+        const mime = mediaTypeOf(file);
+        const kind = mediaKindOf(mime);
+        if (!kind) { showToast('仅支持 JPG、PNG、GIF、WebP 图片或 MP4、WebM、MOV 视频', 'error'); return; }
+        if (kind === 'image' && file.size > MAX_IMAGE_BYTES) { showToast('单张图片不能超过 20MB', 'error'); return; }
+        if (kind === 'video' && file.size > MAX_VIDEO_BYTES) { showToast('单个视频不能超过 100MB', 'error'); return; }
         const previewUrl = URL.createObjectURL(file);
-        localImages.value.push({ id: ++imageSeq, name: file.name, dataUrl: previewUrl, url: '', attachmentId: 0, status: 'uploading', error: '' });
-        const item = localImages.value[localImages.value.length - 1];
-        uploadPickedImage(item, file);
+        localMedia.value.push({ id: ++mediaSeq, kind: kind, mime: mime, name: file.name, dataUrl: previewUrl, url: '', attachmentId: 0, status: 'uploading', error: '' });
+        const item = localMedia.value[localMedia.value.length - 1];
+        uploadPickedMedia(item, file);
       });
-      if (files.length > remain) showToast('最多上传 4 张图片，已保留前 ' + remain + ' 张', 'info');
+      if (files.length > remain) showToast('最多上传 4 个图片或视频，已保留前 ' + remain + ' 个', 'info');
     }
-    function removeLocalImage(id) {
-      const target = localImages.value.find(function (img) { return img.id === id; });
+    function removeLocalMedia(id) {
+      const target = localMedia.value.find(function (img) { return img.id === id; });
       if (target && target.dataUrl && String(target.dataUrl).startsWith('blob:')) URL.revokeObjectURL(target.dataUrl);
-      localImages.value = localImages.value.filter(function (img) { return img.id !== id; });
+      localMedia.value = localMedia.value.filter(function (img) { return img.id !== id; });
     }
     function insertImageUrl() {
       const url = window.prompt('输入图片链接（https://...）');
@@ -290,12 +327,12 @@ export default {
 
     async function submit() {
       if (submitting.value) return;
-      if (localImages.value.some(function (img) { return img.status === 'uploading'; })) {
-        showToast('图片正在上传，请等待上传完成后再发布', 'info');
+      if (localMedia.value.some(function (img) { return img.status === 'uploading'; })) {
+        showToast('文件正在上传，请等待上传完成后再发布', 'info');
         return;
       }
-      if (localImages.value.some(function (img) { return img.status === 'failed'; })) {
-        showToast('有图片上传失败，请移除后重试', 'error');
+      if (localMedia.value.some(function (img) { return img.status === 'failed'; })) {
+        showToast('有文件上传失败，请移除后重试', 'error');
         return;
       }
       if (!validate()) {
@@ -315,7 +352,7 @@ export default {
           title: form.title.trim(),
           content: finalContent,
           isAnonymous: loggedIn.value ? !!form.isAnonymous : true,
-          attachmentIds: localImages.value.filter(function (img) { return img.status === 'done' && img.attachmentId > 0; }).map(function (img) { return img.attachmentId; })
+          attachmentIds: localMedia.value.filter(function (img) { return img.status === 'done' && img.attachmentId > 0; }).map(function (img) { return img.attachmentId; })
         });
         if (!data || !data.threadId) throw new Error('服务器返回的数据不完整');
         showToast('发帖成功', 'success');
@@ -337,7 +374,7 @@ export default {
 
     onMounted(loadForums);
     onBeforeUnmount(function () {
-      localImages.value.forEach(function (img) {
+      localMedia.value.forEach(function (img) {
         if (img.dataUrl && String(img.dataUrl).startsWith('blob:')) URL.revokeObjectURL(img.dataUrl);
       });
     });
@@ -367,14 +404,14 @@ export default {
       mdCollapsed: mdCollapsed,
       mdTextarea: mdTextarea,
       fileInput: fileInput,
-      localImages: localImages,
+      localMedia: localMedia,
       tagOptions: tagOptions,
       selectedTags: selectedTags,
       contentPreviewHtml: contentPreviewHtml,
       toggleTag: toggleTag,
-      pickImage: pickImage,
+      pickMedia: pickMedia,
       onPickFiles: onPickFiles,
-      removeLocalImage: removeLocalImage,
+      removeLocalMedia: removeLocalMedia,
       insertImageUrl: insertImageUrl,
       mdTools: mdTools,
       pickContentMention: pickContentMention
@@ -464,7 +501,7 @@ export default {
                     <div class="md-toolbar">
                       <button v-for="tool in mdTools" :key="tool.id" class="md-tool" type="button" :title="tool.title" :aria-label="tool.title" @click="tool.run()"><UiIcon :name="tool.icon" :size="16" /></button>
                       <button class="md-tool" type="button" title="插入图片链接" aria-label="插入图片链接" @click="insertImageUrl"><UiIcon name="image" :size="16" /></button>
-                      <button class="md-tool" type="button" title="上传图片" aria-label="上传图片" :disabled="!loggedIn" @click="pickImage"><UiIcon name="upload" :size="16" /></button>
+                      <button class="md-tool" type="button" title="上传图片或视频" aria-label="上传图片或视频" :disabled="!loggedIn" @click="pickMedia"><UiIcon name="upload" :size="16" /></button>
                       <span class="md-toolbar-spacer"></span>
                       <div class="md-mode" role="tablist" aria-label="编辑模式">
                         <button type="button" role="tab" :aria-selected="mdMode === 'edit' ? 'true' : 'false'" :class="{ active: mdMode === 'edit' }" @click="mdMode = 'edit'">编辑</button>
@@ -477,29 +514,35 @@ export default {
                       <div v-show="mdMode !== 'edit'" class="md-preview">
                         <template v-if="form.content.trim()"><div v-html="contentPreviewHtml"></div></template>
                         <p v-else class="md-empty">实时预览会显示在这里…</p>
-                        <div v-if="localImages.length" class="img-preview-row">
-                          <div v-for="img in localImages" :key="img.id" class="img-preview-item">
-                            <img :src="img.dataUrl" :alt="img.name" />
+                        <div v-if="localMedia.length" class="img-preview-row">
+                          <div v-for="media in localMedia" :key="media.id" class="img-preview-item" :class="{ 'is-video': media.kind === 'video' }">
+                            <video v-if="media.kind === 'video'" :src="media.dataUrl" muted playsinline preload="metadata"></video>
+                            <img v-else :src="media.dataUrl" :alt="media.name" />
+                            <span v-if="media.kind === 'video'" class="media-kind-badge">视频</span>
                           </div>
                         </div>
                       </div>
                     </div>
                     <button class="md-collapse-toggle" type="button" @click="mdCollapsed = !mdCollapsed"><UiIcon :name="mdCollapsed ? 'chevronDown' : 'chevronUp'" :size="14" /><span>{{ mdCollapsed ? '展开编辑器' : '收起编辑器' }}</span></button>
                   </div>
-                  <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple class="sr-only" aria-hidden="true" tabindex="-1" @change="onPickFiles" />
                   <div class="compose-image-bar">
-                    <button class="ghost-btn compose-image-btn" type="button" :disabled="!loggedIn || localImages.length >= 4" @click="pickImage"><UiIcon name="upload" :size="16" /><span>上传图片</span></button>
-                    <span class="form-hint">{{ loggedIn ? '支持 JPG、PNG、GIF、WebP，单张不超过 5MB，最多 4 张' : '登录后可以上传图片' }}</span>
+                    <div class="compose-media-input-wrap">
+                      <button class="ghost-btn compose-image-btn" type="button" :disabled="!loggedIn || localMedia.length >= 4" @click="pickMedia"><UiIcon name="upload" :size="16" /><span>上传图片/视频</span></button>
+                      <input ref="fileInput" id="compose-media-input" type="file" accept="image/*,video/*" multiple class="compose-media-input" aria-label="选择图片或视频" title="选择图片或视频" :disabled="!loggedIn || localMedia.length >= 4" @change="onPickFiles" />
+                    </div>
+                    <span class="form-hint">{{ loggedIn ? '图片：JPG、PNG、GIF、WebP，≤20MB；视频：MP4、WebM、MOV，≤100MB；最多 4 个' : '登录后可以上传图片或视频' }}</span>
                   </div>
-                  <div v-if="localImages.length" class="img-preview-row">
-                    <div v-for="img in localImages" :key="'l' + img.id" class="img-preview-item" :class="{ 'is-uploading': img.status === 'uploading', 'is-failed': img.status === 'failed' }">
-                      <img :src="img.dataUrl" :alt="img.name" />
-                      <span v-if="img.status === 'uploading'" class="img-upload-state">上传中…</span>
-                      <span v-else-if="img.status === 'failed'" class="img-upload-state img-upload-state--error">上传失败</span>
-                      <button type="button" aria-label="移除图片" @click="removeLocalImage(img.id)">✕</button>
+                  <div v-if="localMedia.length" class="img-preview-row">
+                    <div v-for="media in localMedia" :key="'l' + media.id" class="img-preview-item" :class="{ 'is-video': media.kind === 'video', 'is-uploading': media.status === 'uploading', 'is-failed': media.status === 'failed' }">
+                      <video v-if="media.kind === 'video'" :src="media.dataUrl" muted playsinline preload="metadata"></video>
+                      <img v-else :src="media.dataUrl" :alt="media.name" />
+                      <span v-if="media.kind === 'video'" class="media-kind-badge">视频</span>
+                      <span v-if="media.status === 'uploading'" class="img-upload-state">上传中…</span>
+                      <span v-else-if="media.status === 'failed'" class="img-upload-state img-upload-state--error">上传失败</span>
+                      <button type="button" aria-label="移除附件" @click="removeLocalMedia(media.id)">✕</button>
                     </div>
                   </div>
-                  <p v-if="localImages.length" class="form-hint">图片上传完成后会随帖子一起发布。</p>
+                  <p v-if="localMedia.length" class="form-hint">图片/视频上传完成后会随帖子一起发布。</p>
                   <div v-if="mentionOpen && mentionItems.length" class="mention-pop mention-pop--down" role="listbox" aria-label="选择要 @ 的同学">
                     <button v-for="(u, i) in mentionItems" :key="u.id" type="button" class="mention-item" :class="{ active: i === mentionIndex }" role="option" :aria-selected="i === mentionIndex ? 'true' : 'false'" @mousedown.prevent @click="pickContentMention(u)">@{{ u.username }}</button>
                   </div>

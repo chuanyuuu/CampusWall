@@ -250,7 +250,7 @@ server {
     listen ${PUBLIC_PORT} default_server;
     server_name _;
 
-    client_max_body_size 20m;
+    client_max_body_size 120m;
     client_body_timeout 60s;
 
     location ^~ /files/ {

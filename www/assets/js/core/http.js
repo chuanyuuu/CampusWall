@@ -26,6 +26,7 @@ function defaultMessage(status) {
   if (status === 401) return '登录已过期，请重新登录';
   if (status === 403) return '没有操作权限';
   if (status === 404) return '接口不存在或资源不存在';
+  if (status === 413) return '文件过大，超出服务器上传限制';
   if (status === 409) return '数据冲突，请稍后重试';
   if (status >= 500) return '服务器开小差了，请稍后再试';
   return '网络请求失败，请稍后再试';
@@ -132,6 +133,9 @@ export async function request(path, options) {
   }
 
   const data = await parseBody(response);
+  if (response.status === 413) {
+    throw new ApiError('文件过大，超出服务器上传限制（请检查 nginx 与后端上传限制）', 413, data);
+  }
   if (!response.ok) {
     const message = data && (data.message || data.error);
     throw new ApiError(message || defaultMessage(response.status), response.status, data);

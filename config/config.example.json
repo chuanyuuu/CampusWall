@@ -8,7 +8,7 @@
   ],
   "app": {
     "number_of_threads": 4,
-    "client_max_body_size": "20M",
+    "client_max_body_size": "120M",
     "document_root": "./www",
     "home_page": "index.html"
   },

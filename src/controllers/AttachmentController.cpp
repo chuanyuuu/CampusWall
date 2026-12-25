@@ -23,7 +23,7 @@ bool isSafePathSegment(const std::string& segment) {
 
 }
 
-void AttachmentController::uploadImage(const drogon::HttpRequestPtr& req, CallBack&& callback) {
+void AttachmentController::uploadAttachment(const drogon::HttpRequestPtr& req, CallBack&& callback) {
     int64_t userId = 0;
     try {
         if (req->attributes()->find("userId")) {
@@ -33,7 +33,7 @@ void AttachmentController::uploadImage(const drogon::HttpRequestPtr& req, CallBa
         userId = 0;
     }
     if (userId <= 0) {
-        callback(Response::unauthorized("请先登录后再上传图片"));
+        callback(Response::unauthorized("请先登录后再上传图片或视频"));
         return;
     }
 
@@ -44,7 +44,7 @@ void AttachmentController::uploadImage(const drogon::HttpRequestPtr& req, CallBa
         const std::string contentType = req->getHeader("content-type");
 
         AttachmentService svc(db_, minio_);
-        auto uploaded = svc.uploadImage(userId, filename, contentType, data);
+        auto uploaded = svc.uploadAttachment(userId, filename, contentType, data);
         Json::Value res;
         res["attachmentId"] = (Json::Int64)uploaded.id;
         res["url"] = uploaded.url;
@@ -64,7 +64,7 @@ void AttachmentController::uploadImage(const drogon::HttpRequestPtr& req, CallBa
         std::cerr << "[ERROR] Attachment upload failed: unknown error" << '\n';
         Json::Value err;
         err["code"] = 502;
-        err["message"] = "图片上传失败，请稍后重试";
+        err["message"] = "附件上传失败，请稍后重试";
         callback(Response::json(502, err));
     }
 }
@@ -76,7 +76,7 @@ void AttachmentController::serveFile(const drogon::HttpRequestPtr& req,
                                      std::string filename) {
     (void)req;
     if (!isSafePathSegment(year) || !isSafePathSegment(month) || !isSafePathSegment(filename)) {
-        callback(Response::notFound("图片不存在"));
+        callback(Response::notFound("文件不存在"));
         return;
     }
     const std::string objectKey = year + "/" + month + "/" + filename;
@@ -88,14 +88,14 @@ void AttachmentController::serveFile(const drogon::HttpRequestPtr& req,
         long httpStatus = 0;
         if (!client.getObject(objectKey, data, contentType, httpStatus, error)) {
             if (httpStatus == 404) {
-                callback(Response::notFound("图片不存在"));
+                callback(Response::notFound("文件不存在"));
                 return;
             }
             std::cerr << "[ERROR] Serve attachment failed: key=" << objectKey
                       << ", status=" << httpStatus << ", error=" << error << '\n';
             Json::Value err;
             err["code"] = 502;
-            err["message"] = "图片读取失败，请稍后重试";
+            err["message"] = "文件读取失败，请稍后重试";
             callback(Response::json(502, err));
             return;
         }
@@ -110,13 +110,13 @@ void AttachmentController::serveFile(const drogon::HttpRequestPtr& req,
                   << ", error=" << e.what() << '\n';
         Json::Value err;
         err["code"] = 502;
-        err["message"] = "图片读取失败，请稍后重试";
+        err["message"] = "文件读取失败，请稍后重试";
         callback(Response::json(502, err));
     } catch (...) {
         std::cerr << "[ERROR] Serve attachment exception: unknown error\n";
         Json::Value err;
         err["code"] = 502;
-        err["message"] = "图片读取失败，请稍后重试";
+        err["message"] = "文件读取失败，请稍后重试";
         callback(Response::json(502, err));
     }
 }

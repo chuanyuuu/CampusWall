@@ -658,11 +658,15 @@ export default {
 
             <div v-if="attachments.length" class="attachment-grid">
               <template v-for="attachment in attachments" :key="attachment.id">
-                <a v-if="!String(attachment.mime || '').startsWith('image/')" class="attachment-file" :href="attachment.url" target="_blank" rel="noopener">
-                  <UiIcon name="mail" :size="18" /><span>附件 {{ attachment.id }}</span>
+                <div v-if="String(attachment.mime || '').startsWith('video/')" class="attachment-video-wrap">
+                  <video class="attachment-video" :src="attachment.url" controls playsinline preload="metadata"></video>
+                  <a class="attachment-video-download" :href="attachment.url" target="_blank" rel="noopener">在新标签页打开 / 下载视频</a>
+                </div>
+                <a v-else-if="String(attachment.mime || '').startsWith('image/')" class="attachment-image" :href="attachment.url" target="_blank" rel="noopener">
+                  <img :src="attachment.url" :alt="attachment.filename || ('附件 ' + attachment.id)" loading="lazy" />
                 </a>
-                <a v-else class="attachment-image" :href="attachment.url" target="_blank" rel="noopener">
-                  <img :src="attachment.url" :alt="'附件 ' + attachment.id" loading="lazy" />
+                <a v-else class="attachment-file" :href="attachment.url" target="_blank" rel="noopener">
+                  <UiIcon name="mail" :size="18" /><span>{{ attachment.filename || ('附件 ' + attachment.id) }}</span>
                 </a>
               </template>
             </div>

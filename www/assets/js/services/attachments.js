@@ -1,7 +1,7 @@
 import { request } from '../core/http.js';
 
-/** Upload one image to the backend -> MinIO storage. Returns {attachmentId,url,mime,size,filename}. */
-export function uploadImage(file) {
+/** Upload one image/video to the backend -> MinIO storage. Returns {attachmentId,url,mime,size,filename}. */
+export function uploadAttachment(file) {
   const filename = encodeURIComponent((file && file.name) || 'image');
   return request('/api/attachments/upload?filename=' + filename, {
     method: 'POST',
@@ -11,3 +11,6 @@ export function uploadImage(file) {
     auth: true
   });
 }
+
+// Backwards-compatible alias for older callers.
+export const uploadImage = uploadAttachment;

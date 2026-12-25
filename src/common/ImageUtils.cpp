@@ -1,5 +1,6 @@
 #include "common/ImageUtils.h"
 
+#include <algorithm>
 #include <cstring>
 #include <ctime>
 #include <openssl/rand.h>
@@ -34,6 +35,68 @@ std::string extensionForMime(const std::string& mime) {
     if (mime == "image/gif") return "gif";
     if (mime == "image/webp") return "webp";
     return "img";
+}
+
+namespace {
+
+bool isMp4Brand(const std::string& brand) {
+    static const char* kBrands[] = {
+        "isom", "iso2", "iso3", "iso4", "iso5", "iso6",
+        "mp41", "mp42", "avc1", "hvc1", "hev1", "av01",
+        "M4V ", "M4VH", "M4VP", "MSNV", "mmp4", "dash",
+        "f4v ", "F4V ", "3gp4", "3gp5", "3gp6", "3gp7"
+    };
+    for (const char* known : kBrands) {
+        if (brand == known) return true;
+    }
+    return brand.rfind("iso", 0) == 0 || brand.rfind("mp4", 0) == 0 ||
+           brand.rfind("3gp", 0) == 0 || brand.rfind("M4V", 0) == 0 ||
+           brand.rfind("f4v", 0) == 0;
+}
+
+}  // namespace
+
+std::string detectVideoMime(const std::string& data) {
+    // ISO Base Media File Format: [4-byte box size]["ftyp"][major brand]...
+    if (data.size() >= 12 && data.compare(4, 4, "ftyp") == 0) {
+        const std::string major = data.substr(8, 4);
+        if (major == "qt  ") return "video/quicktime";
+        if (isMp4Brand(major)) return "video/mp4";
+        std::size_t scanEnd = data.size();
+        if (data.size() >= 4) {
+            const std::size_t boxSize =
+                (static_cast<std::size_t>(static_cast<unsigned char>(data[0])) << 24) |
+                (static_cast<std::size_t>(static_cast<unsigned char>(data[1])) << 16) |
+                (static_cast<std::size_t>(static_cast<unsigned char>(data[2])) << 8) |
+                static_cast<std::size_t>(static_cast<unsigned char>(data[3]));
+            if (boxSize >= 16 && boxSize < scanEnd) scanEnd = boxSize;
+        }
+        for (std::size_t offset = 16; offset + 4 <= scanEnd; offset += 4) {
+            const std::string brand = data.substr(offset, 4);
+            if (brand == "qt  ") return "video/quicktime";
+            if (isMp4Brand(brand)) return "video/mp4";
+        }
+        return {};
+    }
+    // EBML/WebM: 1A 45 DF A3 ... document type "webm" appears in the header.
+    if (data.size() >= 4 &&
+        static_cast<unsigned char>(data[0]) == 0x1A &&
+        static_cast<unsigned char>(data[1]) == 0x45 &&
+        static_cast<unsigned char>(data[2]) == 0xDF &&
+        static_cast<unsigned char>(data[3]) == 0xA3) {
+        const std::size_t probeSize = std::min<std::size_t>(data.size(), 4096);
+        if (data.substr(0, probeSize).find("webm") != std::string::npos) {
+            return "video/webm";
+        }
+    }
+    return {};
+}
+
+std::string extensionForVideoMime(const std::string& mime) {
+    if (mime == "video/mp4") return "mp4";
+    if (mime == "video/webm") return "webm";
+    if (mime == "video/quicktime") return "mov";
+    return "bin";
 }
 
 std::string randomHex(std::size_t bytes) {

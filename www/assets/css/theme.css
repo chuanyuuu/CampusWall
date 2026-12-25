@@ -491,7 +491,9 @@ html[data-theme="light"] .app-root:not(.is-auth) .md-preview pre { background: r
 .app-root:not(.is-auth) .tag-chip.active { background: var(--blue-soft); color: var(--blue-700); border-color: var(--blue); }
 .app-root:not(.is-auth) .img-preview-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .app-root:not(.is-auth) .img-preview-item { position: relative; width: 76px; height: 76px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
-.app-root:not(.is-auth) .img-preview-item img { width: 100%; height: 100%; object-fit: cover; }
+.app-root:not(.is-auth) .img-preview-item img,
+.app-root:not(.is-auth) .img-preview-item video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+.app-root:not(.is-auth) .img-preview-item .media-kind-badge { position: absolute; left: 3px; top: 3px; z-index: 2; padding: 1px 4px; border-radius: 4px; background: rgba(0, 0, 0, .68); color: #fff; font-size: 10px; line-height: 1.4; pointer-events: none; }
 .app-root:not(.is-auth) .img-preview-item button { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .65); color: #fff; font-size: 11px; line-height: 1; cursor: pointer; }
 
 /* ---------- 图片灯箱（共享元素过渡） ---------- */

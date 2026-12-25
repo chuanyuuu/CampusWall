@@ -60,7 +60,7 @@ sudo nginx -t && sudo systemctl enable --now nginx
 - `/files/<key>` → `http://127.0.0.1:9000/campus-wall/<key>`，仅允许 GET/HEAD，公开只读；上传仍必须走受登录保护的 `POST /api/attachments/upload`；
 - `/` → `127.0.0.1:8081`（Drogon 提供的 `www/` 静态前端）。
 
-`client_max_body_size 20m` 与后端配置匹配；图片上传接口自身限制单张 5MB。
+`client_max_body_size 120m` 与后端配置匹配；发帖图片单张 20MB、视频单个 100MB，头像单张 5MB。
 
 ## 启动顺序
 

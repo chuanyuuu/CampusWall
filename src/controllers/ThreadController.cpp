@@ -222,6 +222,8 @@ void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& call
             av["id"]   = (Json::Int64)a.id;
             av["url"]  = fileBase + a.storageKey;
             av["mime"] = a.mimeType;
+            av["filename"] = a.realFilename;
+            av["size"] = (Json::Int64)a.fileSize;
             atts.append(av);
         }
         res["attachments"] = atts;
