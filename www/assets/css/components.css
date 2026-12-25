@@ -463,7 +463,10 @@ a.post-row:active { background: #eff3f4; }
   line-height: 1.5;
   color: var(--ink);
 }
-.reply-actions { display: flex; justify-content: flex-end; }
+.reply-actions { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.reply-delete-btn { color: var(--danger); }
+.reply-delete-btn:hover { color: var(--danger); background: rgba(244, 33, 46, .1); }
+.reply-delete-btn:disabled { opacity: .55; cursor: default; }
 
 /* ---------- 评论回复折叠（抖音式） ---------- */
 .reply-fold { margin-top: 2px; }

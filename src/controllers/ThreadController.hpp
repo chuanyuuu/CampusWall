@@ -29,6 +29,8 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         ADD_METHOD_TO(ThreadController::toggleFavorite, "/api/threads/{1}/favorite",   drogon::Post, "AuthFilter");
         ADD_METHOD_TO(ThreadController::listReplies,    "/api/threads/{1}/replies",    drogon::Get,  "AuthFilter");
         ADD_METHOD_TO(ThreadController::createReply,    "/api/threads/{1}/replies",    drogon::Post, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::deleteReply,    "/api/replies/delete/{1}",     drogon::Post, "AuthFilter");
+        ADD_METHOD_TO(ThreadController::deleteReply,    "/api/replies/{1}",            drogon::Delete, "AuthFilter");
         METHOD_LIST_END
     
         explicit ThreadController(IDatabase& db,std::string& url) : db_(db),url_(url){}
@@ -48,6 +50,7 @@ class ThreadController : public drogon::HttpController<ThreadController,false>{
         void toggleFavorite(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void listReplies(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
         void createReply(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t threadId);
+        void deleteReply(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t replyId);
     private:
         IDatabase& db_;
         std::string& url_;

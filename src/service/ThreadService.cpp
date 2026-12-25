@@ -290,7 +290,8 @@ FavoriteToggleResult ThreadService::toggleFavorite(int64_t userId, int64_t threa
 std::vector<ReplyItemDTO> ThreadService::listReplies(int64_t threadId,
                                                      int64_t viewerId,
                                                      std::optional<Cursor> cursor,
-                                                     int limit) {
+                                                     int limit,
+                                                     int viewerRole) {
     auto threadOpt = db_.threads().findById(threadId);
     if (!threadOpt) throw std::runtime_error("帖子不存在或已被删除");
 
@@ -304,6 +305,9 @@ std::vector<ReplyItemDTO> ThreadService::listReplies(int64_t threadId,
         dto.id = item.id;
         dto.userId = item.isAnonymous ? 0 : item.userId;
         dto.isAnonymous = item.isAnonymous != 0;
+        // Permission is checked against the real reply author, even when the reply is anonymous.
+        dto.canDelete = viewerId > 0 &&
+                        (viewerRole >= 2 || viewerId == threadOpt->userId || viewerId == item.userId);
         dto.parentReplyId = item.parentReplyId;
         dto.content = item.content;
         dto.createdAt = item.createdAt;
@@ -358,6 +362,49 @@ int64_t ThreadService::createReply(int64_t userId, int64_t threadId,  const std:
     }
 }
 
+
+ReplyDeleteResult ThreadService::deleteReply(int64_t operatorId, int operatorRole, int64_t replyId) {
+    if (operatorId <= 0) throw std::runtime_error("请先登录后再删除评论");
+    if (replyId <= 0) throw std::invalid_argument("评论不存在或已被删除");
+    auto replyOpt = db_.replies().findById(replyId);
+    if (!replyOpt) throw std::runtime_error("评论不存在或已被删除");
+    const Reply reply = *replyOpt;
+    auto threadOpt = db_.threads().findById(reply.threadId);
+    if (!threadOpt) throw std::runtime_error("帖子不存在或已被删除");
+
+    const bool isAdmin = operatorRole >= 2;
+    const bool isThreadOwner = threadOpt->userId == operatorId;
+    const bool isAuthor = reply.userId == operatorId;
+    if (!isAdmin && !isThreadOwner && !isAuthor) {
+        throw std::runtime_error("没有权限删除该评论");
+    }
+
+    auto tx = db_.beginTransaction();
+    try {
+        if (!db_.replies().softDelete(replyId, tx.get())) {
+            throw std::runtime_error("评论不存在或已被删除");
+        }
+        // Keep only this reply deleted: its children move up to the deleted reply's parent
+        // (or become root comments when a root reply is removed).
+        db_.replies().reparentChildren(replyId, reply.parentReplyId, tx.get());
+        if (!db_.threads().incrReplyCount(reply.threadId, -1, timeutil::now(), tx.get())) {
+            throw std::runtime_error("删除评论失败，请稍后重试");
+        }
+        tx->commit();
+        auto updatedThread = db_.threads().findById(reply.threadId);
+        ReplyDeleteResult result;
+        result.replyId = replyId;
+        result.threadId = reply.threadId;
+        result.replyCount = updatedThread ? updatedThread->replyCount : 0;
+        LOG_INFO << "评论删除成功: replyId=" << replyId
+                 << ", threadId=" << reply.threadId
+                 << ", operatorId=" << operatorId;
+        return result;
+    } catch (...) {
+        tx->rollback();
+        throw;
+    }
+}
 
 bool ThreadService::deleteThread(int64_t operatorId,int operatorRole, int64_t threadId){
     if (operatorId <= 0) throw std::runtime_error("请先登录后再删除帖子");

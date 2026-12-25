@@ -12,6 +12,7 @@ import {
   getThread,
   listReplies,
   createReply,
+  deleteReply as deleteReplyRequest,
   toggleLike,
   toggleFavorite
 } from '../services/threads.js';
@@ -45,6 +46,7 @@ export default {
     const replyError = ref('');
     const replyParent = ref(null);
     const replySubmitting = ref(false);
+    const replyDeletingId = ref(0);
 
     const likeBusy = ref(false);
     const favoriteBusy = ref(false);
@@ -487,6 +489,37 @@ export default {
       }
     }
 
+    async function deleteReply(reply) {
+      if (!reply || !reply.canDelete || replyDeletingId.value) return;
+      if (!session.value) {
+        showToast('请先登录后再删除评论', 'info');
+        goLogin();
+        return;
+      }
+      if (!window.confirm('确定删除这条评论吗？')) return;
+      replyDeletingId.value = Number(reply.id);
+      try {
+        const result = await deleteReplyRequest(reply.id);
+        showToast('评论已删除', 'success');
+        if (thread.value && result && typeof result.replyCount === 'number') {
+          thread.value.replyCount = result.replyCount;
+        }
+        if (replyParent.value && Number(replyParent.value.id) === Number(reply.id)) {
+          replyParent.value = null;
+        }
+        await loadReplies(true);
+      } catch (requestError) {
+        if (requestError && requestError.status === 401) {
+          showToast('登录已过期，请重新登录', 'info');
+          goLogin();
+        } else {
+          showToast((requestError && requestError.message) || '删除评论失败，请稍后重试', 'error');
+        }
+      } finally {
+        replyDeletingId.value = 0;
+      }
+    }
+
     function parentLabel(reply) {
       if (!reply.parentReplyId) return '';
       const parent = replies.value.find(function (item) {
@@ -529,6 +562,7 @@ export default {
       replyError: replyError,
       replyParent: replyParent,
       replySubmitting: replySubmitting,
+      replyDeletingId: replyDeletingId,
       replyThreads: replyThreads,
       onDockKeydown: onDockKeydown,
       onDockInput: onDockInput,
@@ -569,6 +603,7 @@ export default {
       startReply: startReply,
       cancelReply: cancelReply,
       submitReply: submitReply,
+      deleteReply: deleteReply,
       parentLabel: parentLabel,
       initialOf: initialOf,
       avatarTone: avatarTone,
@@ -735,6 +770,7 @@ export default {
                   <p class="reply-content"><LinkText :text="threadItem.root.content" /></p>
                   <div class="reply-actions">
                     <button class="text-btn" type="button" @click="startReply(threadItem.root)">回复</button>
+                    <button v-if="threadItem.root.canDelete" class="text-btn reply-delete-btn" type="button" aria-label="删除评论" :disabled="replyDeletingId === threadItem.root.id" @click="deleteReply(threadItem.root)">{{ replyDeletingId === threadItem.root.id ? '删除中…' : '删除' }}</button>
                   </div>
 
                   <div v-if="threadItem.replies.length" class="reply-fold">
@@ -766,6 +802,7 @@ export default {
                             <p class="reply-content"><LinkText :text="child.content" /></p>
                             <div class="reply-actions">
                               <button class="text-btn" type="button" @click="startReply(child)">回复</button>
+                              <button v-if="child.canDelete" class="text-btn reply-delete-btn" type="button" aria-label="删除评论" :disabled="replyDeletingId === child.id" @click="deleteReply(child)">{{ replyDeletingId === child.id ? '删除中…' : '删除' }}</button>
                             </div>
                           </div>
                         </div>

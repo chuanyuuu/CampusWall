@@ -53,9 +53,16 @@ struct ReplyItemDTO {
     std::string authorName;
     std::string authorAvatarUrl;
     bool isAnonymous = false;
+    bool canDelete = false;
     std::optional<int64_t> parentReplyId;
     std::string content;
     int64_t createdAt = 0;
+};
+
+struct ReplyDeleteResult {
+    int64_t replyId = 0;
+    int64_t threadId = 0;
+    int64_t replyCount = 0;
 };
 
 struct LikeToggleResult {
@@ -82,8 +89,9 @@ class ThreadService {
         ThreadDetailDTO getThreadDetail(int64_t threadId, int64_t viewerId, int viewerRole = 0);
         LikeToggleResult toggleLike(int64_t userId, int64_t threadId);
         FavoriteToggleResult toggleFavorite(int64_t userId, int64_t threadId);
-        std::vector<ReplyItemDTO> listReplies(int64_t threadId, int64_t viewerId, std::optional<Cursor> cursor,int limit);
+        std::vector<ReplyItemDTO> listReplies(int64_t threadId, int64_t viewerId, std::optional<Cursor> cursor, int limit, int viewerRole = 0);
         int64_t createReply(int64_t userId,int64_t threadId,const std::string& content,bool isAnonymous,std::optional<int64_t> parentReplyId);
+        ReplyDeleteResult deleteReply(int64_t operatorId, int operatorRole, int64_t replyId);
         bool deleteThread(int64_t operatorId,  int operatorRole, int64_t threadId
         );
 

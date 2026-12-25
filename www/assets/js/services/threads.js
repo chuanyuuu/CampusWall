@@ -74,6 +74,10 @@ export function createReply(threadId, payload) {
   });
 }
 
+export function deleteReply(replyId) {
+  return request('/api/replies/delete/' + encodeURIComponent(replyId), { method: 'POST', auth: true });
+}
+
 export function listMyThreads(options = {}) {
   return request('/api/threads/me' + buildQuery(cursorParams(options.cursor, options.limit || 10))).then(threadList);
 }

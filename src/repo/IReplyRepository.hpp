@@ -25,6 +25,11 @@ class IReplyRepository {
 
         virtual bool softDelete(int64_t id, ITransaction* tx = nullptr) = 0;
 
+        /** Re-parent active child replies when their parent reply is deleted (null = become roots). */
+        virtual int reparentChildren(int64_t oldParentId,
+                                     std::optional<int64_t> newParentId,
+                                     ITransaction* tx = nullptr) = 0;
+
         virtual int64_t countByThread(int64_t threadId) = 0;
 
         virtual int softDeleteByForum(int64_t forumId, ITransaction* tx = nullptr) = 0;

@@ -99,6 +99,7 @@ Json::Value buildReplyJson(const std::vector<ReplyItemDTO>& replies) {
         v["authorName"] = item.authorName;
         v["authorAvatarUrl"] = item.authorAvatarUrl;
         v["isAnonymous"] = item.isAnonymous;
+        v["canDelete"] = item.canDelete;
         if (item.parentReplyId.has_value()) {
             v["parentReplyId"] = (Json::Int64)*item.parentReplyId;
         } else {
@@ -397,7 +398,7 @@ void ThreadController::listReplies(const drogon::HttpRequestPtr& req, CallBack&&
     int64_t viewerId = getViewerId(req);
     try {
         ThreadService svc(db_,url_);
-        auto replies = svc.listReplies(threadId, viewerId, parseCursor(req), parseLimit(req, 50, 100));
+        auto replies = svc.listReplies(threadId, viewerId, parseCursor(req), parseLimit(req, 50, 100), viewerRoleOf(req));
         Json::Value res;
         res["replies"] = buildReplyJson(replies);
         callback(Response::ok(res));
@@ -445,6 +446,26 @@ void ThreadController::createReply(const drogon::HttpRequestPtr& req, CallBack&&
         callback(Response::created(res));
     } catch (const std::exception& e) {
         callback(Response::badRequest(e.what()));
+    }
+}
+
+void ThreadController::deleteReply(const drogon::HttpRequestPtr& req, CallBack&& callback, int64_t replyId) {
+    const int64_t userId = getViewerId(req);
+    if (userId <= 0) { callback(Response::unauthorized("请先登录后再删除评论")); return; }
+    const int role = viewerRoleOf(req);
+    try {
+        ThreadService svc(db_, url_);
+        const auto result = svc.deleteReply(userId, role, replyId);
+        Json::Value res;
+        res["message"] = "删除成功";
+        res["replyId"] = (Json::Int64)result.replyId;
+        res["threadId"] = (Json::Int64)result.threadId;
+        res["replyCount"] = (Json::Int64)result.replyCount;
+        callback(Response::ok(res));
+    } catch (const std::exception& e) {
+        callback(Response::badRequest(e.what()));
+    } catch (...) {
+        callback(Response::internalError());
     }
 }
 

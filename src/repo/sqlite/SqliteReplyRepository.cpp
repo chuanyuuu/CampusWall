@@ -70,6 +70,17 @@ bool SqliteReplyRepository::softDelete(int64_t id, ITransaction*) {
     return sqlite3_changes(db_) == 1;
 }
 
+int SqliteReplyRepository::reparentChildren(int64_t oldParentId,
+                                               std::optional<int64_t> newParentId,
+                                               ITransaction*) {
+    SqliteStmt s(db_,
+        "UPDATE replies SET parent_reply_id=? "
+        "WHERE parent_reply_id=? AND is_deleted=0");
+    s.bindOptInt64(1, newParentId).bindInt64(2, oldParentId);
+    s.stepDone();
+    return sqlite3_changes(db_);
+}
+
 int64_t SqliteReplyRepository::countByThread(int64_t threadId) {
     SqliteStmt s(db_, "SELECT COUNT(*) FROM replies "
                       "WHERE thread_id=? AND is_deleted=0");

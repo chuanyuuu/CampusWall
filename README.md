@@ -93,8 +93,8 @@
 ### 1.3 关键设计
 
 - **仓储接口 + SQLite 实现**：Controller/Service 不直接写 SQL，数据库实现集中在 `Sqlite*Repository`。
-- **事务**：关键写操作（发帖并绑定附件/计数、评论并计数、点赞/收藏计数、删除帖子、删除版块、修改密码）使用 `db_.beginTransaction()`，异常时回滚。
-- **软删除**：帖子、回复、版块、附件使用 `is_deleted` 标记；列表/详情查询默认过滤已删除记录。删除版块会级联软删除其帖子、回复、附件；删除帖子会软删除回复和附件。
+- **事务**：关键写操作（发帖并绑定附件/计数、评论并计数、删除评论并重挂子回复/扣减计数、点赞/收藏计数、删除帖子、删除版块、修改密码）使用 `db_.beginTransaction()`，异常时回滚。
+- **软删除**：帖子、回复、版块、附件使用 `is_deleted` 标记；列表/详情查询默认过滤已删除记录。删除版块会级联软删除其帖子、回复、附件；删除帖子会软删除回复和附件；删除单条评论只软删该条，楼中楼子回复会提升到被删评论的上一级，不连带删除他人的回复。
 - **令牌机制**：短有效期 access token + 可撤销 refresh token。refresh token 仅以 SHA-256 哈希形式存入 `refresh_tokens` 表。
 - **游客能力**：游客可以浏览公开内容和发帖（自动匿名）；点赞、收藏、评论、修改资料、删除帖子等仍需登录。
 - **匿名保护**：匿名帖子/评论在列表和详情中隐藏真实 `userId`（返回 `0`）并使用匿名显示名；用户主页的“发布”列表不包含匿名帖子；匿名内容不显示作者主页链接和管理员角标。
@@ -104,7 +104,7 @@
 
 - 首页信息流、版块列表、版块详情、帖子详情、搜索
 - 发帖（登录用户可匿名；游客也可发帖并自动匿名）
-- 评论、楼中楼回复的展示/发布、点赞、收藏
+- 评论、楼中楼回复的展示/发布、删除评论（管理员/帖子作者可删除任意评论，其他登录用户只能删除自己发布的评论）、点赞、收藏
 - 管理员创建/删除版块
 - 作者或管理员删除帖子
 - 管理员作者金色“管理员”角标（匿名管理员帖子不显示）
@@ -466,6 +466,7 @@ sql/sqlite/008_email_verification_codes.sql
 
 - **创建/删除版块**：仅管理员（role ≥ 2）；
 - **删除帖子**：作者本人，或管理员（role ≥ 2）；版主（role 1）只能删除自己的帖子；
+- **删除评论**：管理员（role ≥ 2）可删除任意评论；帖子的作者可删除自己帖子下的任意评论（包括匿名评论）；其他登录用户只能删除自己发布的评论（按真实 `userId` 判断，匿名评论也一样）；未登录不可删除。删除仅隐藏目标评论，直接子回复的 `parentReplyId` 提升到被删评论的父级（没有父级则成为一级评论），不连带删除他人评论。
 - **管理员作者角标**：非匿名管理员作者发布的帖子，`isAdminAuthor = true`；管理员匿名发帖时为 `false`；
 - 管理角色写在 JWT 的 `role` claim 中。调整数据库中的 `role` 后，请重新登录或刷新令牌，让新 token 携带新角色（部分发帖、版块权限会直接查询数据库中的角色）。
 
@@ -493,13 +494,14 @@ sql/sqlite/008_email_verification_codes.sql
 | 发帖携带附件 | ❌ “游客无法上传图片/附件” | ✅（需已有归属的附件 ID） |
 | 点赞 / 收藏 / 评论 | ❌ 401 | ✅ |
 | 删除帖子 | ❌ 401 | 作者或管理员 |
+| 删除评论 | ❌ 401 | 管理员 / 帖子作者 / 评论作者 |
 | 修改用户名/简介/密码 | ❌ 401 | ✅ |
 | 查看 `/api/threads/me*` | ❌ 401 | ✅ |
 
 - 公开 GET 路由可以携带可选的 `Authorization: Bearer ...`：若有效，接口会返回该访问者对应的 `isLiked`、`isFavorited`、`canDelete` 等字段；无效 token 在普通公开 GET 上会被当作游客处理。
 - 例外：`POST /api/threads` 如果带了 `Authorization` 头但 token 无效/过期，会直接返回 401，而不会静默降级成游客发帖。
 - 匿名帖子：列表/详情中 `authorId = 0`、`authorName` 为 `匿名同学`（本人查看时显示 `我（匿名）` 或 `我（匿名发布）`），`isAdminAuthor = false`；`GET /api/users/{id}/threads` 不会返回该用户的匿名帖。
-- 匿名评论：`userId = 0`，`authorName` 为 `匿名同学`（本人查看时为 `我（匿名）`）。
+- 匿名评论：`userId = 0`，`authorName` 为 `匿名同学`（本人查看时为 `我（匿名）`）；登录访问评论列表时每条评论会返回 `canDelete` 布尔值（管理员 / 帖子作者 / 评论真实作者为 `true`），用于前端显示删除按钮。
 
 ### 6.4 公开路由（由 `AuthFilter` 放行）
 
@@ -668,6 +670,7 @@ ADMIN_ACCESS="<管理员账号的 accessToken>"
 | 28 | POST | `/api/auth/send-code` | 公开 | 发送注册邮箱验证码（调用 MailSender） |
 | 29 | POST | `/api/attachments/upload` | 登录 | 上传图片或视频到 MinIO，返回附件 ID 与 URL |
 | 30 | POST | `/api/user/avatar` | 登录 | 上传/更换个人头像（存入 MinIO，同步全站头像） |
+| 31 | POST（别名 DELETE） | `/api/replies/delete/{id}`、`/api/replies/{id}` | 登录（管理员 / 帖子作者 / 评论作者） | 删除单条评论；子回复提升到上一级 |
 
 ---
 
@@ -1383,6 +1386,7 @@ curl -s "$BASE/api/threads/12/replies?limit=50&cursorTime=1766154100&cursorId=3"
       "userId": 2,
       "authorName": "bob",
       "isAnonymous": false,
+      "canDelete": true,
       "parentReplyId": null,
       "content": "感谢分享，拍得真好！",
       "createdAt": 1766154100
@@ -1393,6 +1397,7 @@ curl -s "$BASE/api/threads/12/replies?limit=50&cursorTime=1766154100&cursorId=3"
 
 - 评论按时间正序返回；
 - 匿名评论 `userId = 0`、`isAnonymous = true`、`authorName` 为 `匿名同学`（本人查看时为 `我（匿名）`）；匿名评论不暴露真实用户 ID；
+- 每个评论项带 `canDelete`：当前访问者若是管理员（role ≥ 2）、帖子作者或评论真实作者则为 `true`（匿名评论按真实作者判断，不泄露 `userId`）；游客/无权限时为 `false`；
 - 帖子不存在：404。
 
 ---
@@ -1435,6 +1440,36 @@ curl -s -X POST "$BASE/api/threads/12/replies" \
 ```
 
 常见错误（400）：`评论内容不能为空`、`评论内容不能超过2000字`、`要回复的评论不存在`、`帖子不存在或已被删除`。未登录返回 401 `请先登录后再评论`。
+
+---
+
+#### 21A. 删除评论
+
+```http
+POST /api/replies/delete/{replyId}
+Authorization: Bearer <accessToken>
+```
+
+等价别名：`DELETE /api/replies/{replyId}`；无需请求体。
+
+成功：`200 OK`
+
+```json
+{
+  "message": "删除成功",
+  "replyId": 4,
+  "threadId": 12,
+  "replyCount": 5
+}
+```
+
+权限与效果：
+
+- 管理员（role ≥ 2）可删除任意评论；帖子作者可删除自己帖子下的任意评论（包括匿名评论）；其他登录用户只能删除自己发布的评论；未登录返回 401；
+- 匿名评论按真实 `userId` 判断：本人仍可删除自己的匿名评论，但对外返回的 `userId` 仍为 0，不泄露作者；
+- 没有权限、评论不存在或已被删除、帖子不存在：400（如 `没有权限删除该评论`、`评论不存在或已被删除`）；
+- 只软删除目标评论（`is_deleted=1`）；其直接子回复的 `parentReplyId` 提升为被删评论的 `parentReplyId`（被删的是一级评论时，子回复成为一级评论），不连带删除他人的回复；
+- `threads.reply_count` 减 1，响应返回最新 `replyCount`；评论列表按权限返回 `canDelete`，前端仅对 `canDelete=true` 的评论显示「删除」按钮（含楼中楼）。
 
 ---
 
