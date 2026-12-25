@@ -1,5 +1,7 @@
 # CampusWall 本地部署（MinIO + nginx）
 
+> 云服务器（Ubuntu 24.04+ x86_64）一键部署见 [cloud/README.md](cloud/README.md) 与 `cloud/install.sh`；本页是 WSL 本地开发环境的 nginx/MinIO/systemd 配置记录。
+
 本目录给出本项目在 WSL Ubuntu 上使用的对象存储与反向代理配置。当前环境已实际安装并启动：
 
 | 组件 | 路径 / 配置 | 监听 |

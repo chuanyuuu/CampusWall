@@ -1,6 +1,7 @@
 # CampusWall · 南浔高级中学校园墙
 
 > 逐文件技术实现文档：[docs/TECHNICAL_IMPLEMENTATION.md](docs/TECHNICAL_IMPLEMENTATION.md)
+> 云服务器一键部署：[deploy/cloud/README.md](deploy/cloud/README.md)
 
 一个面向校园的轻量社区：可以浏览帖子、逛版块、发帖、评论、点赞、收藏，也可以查看同学主页和修改自己的账号资料。
 
