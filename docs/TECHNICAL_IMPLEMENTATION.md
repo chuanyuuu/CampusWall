@@ -422,6 +422,7 @@ CampusWall/
 | `deploy/cloud/README.md` | 云服务器部署指南：一键 curl 安装命令、参数、服务器要求（Ubuntu 24.04/26.04 x86_64 glibc≥2.38；22.04 不支持预编译包）、安装后初始化管理员/日志/升级/备份/域名 HTTPS/certbot/SSH 隧道访问 MinIO Console/故障排查 |
 | `deploy/README.md` | 部署操作记录：安装 nginx、MinIO 社区版下载与校验、数据目录、环境变量、创建 systemd 服务、nginx 站点软链、启动顺序与排障说明；强调本地 `config/config.json` 不上传 |
 | `README.md` | 项目总文档（架构、目录、配置、数据库、权限、认证、接口总览/详细说明、前端路由、开发与部署、最小调用流程）；已补充邮箱验证码开关、图片/头像上传、nginx/MinIO/systemd 说明 |
+| `LICENSE` | 项目采用 MIT License（SPDX: MIT，Copyright (c) 2026 chuanyuuu）；GitHub 自动识别。README 顶部新增 MIT 徽章链接 |
 | `.gitignore` | 忽略 build/、编译产物、数据库/日志、`config/config.json`、`.env`、node_modules、编辑器缓存等；确保密钥和本地数据不进入 Git |
 | `.vscode/c_cpp_properties.json` | VS Code C++ IntelliSense 配置（Linux，gnu++17 cppStandard，gcc，includePath `${workspaceFolder}/**`；实际项目使用 CMake C++20，此文件仅编辑器辅助） |
 | `docs/TECHNICAL_IMPLEMENTATION.md` | 本文档（所有文件技术实现与关键流程说明） |
@@ -604,6 +605,7 @@ curl http://127.0.0.1:8081/api/forums
 
 ### 12.1 根目录、配置、部署与文档
 
+- **`LICENSE`**：MIT License 标准全文，版权声明 `Copyright (c) 2026 chuanyuuu`；根目录 `LICENSE` 会被 GitHub 自动识别为仓库许可证，README 顶部显示 MIT 徽章并链接此文件。
 - **`.gitignore`**：分五类规则：构建产物（`build/`、`build-*`、`CMakeFiles/`、`*.o/*.a/*.so/*.exe`、`compile_commands.json`）；数据库与日志（`*.db`、`*.db-wal/shm/journal`、`*.sqlite*`、`logs/`、`*.log`）；敏感配置（`config/config.json`、`.env`、`.env.local`）；前端（`node_modules/`、`dist/`、`.vite/`）；编辑器/系统缓存（`.vscode/`、`.idea/`、`*.swp`、`Thumbs.db`）。`.vscode/c_cpp_properties.json` 为已跟踪文件，忽略规则只影响未跟踪文件；`config/config.example.json` 不在忽略列表内，可正常提交。
 - **`.vscode/c_cpp_properties.json`**：VS Code C/C++ IntelliSense 配置：`name: Linux`、`includePath: ["${workspaceFolder}/**"]`、`compilerPath: /usr/bin/gcc`、`intelliSenseMode: linux-gcc-x64`、`cStandard: gnu23`、`cppStandard: gnu++17`。项目真实编译由 CMake 的 `CMAKE_CXX_STANDARD 20` 决定；该文件只是编辑器辅助，C++ 标准设置比 CMake 旧。
 - **`CMakeLists.txt`**：`cmake_minimum_required 3.16`、`project(campuswall CXX)`；默认 `CMAKE_BUILD_TYPE=Debug`（用户未指定时）；`GLOB_RECURSE ... CONFIGURE_DEPENDS src/*.cpp` 自动发现全部后端源文件；`find_package(cpp-jwt CONFIG REQUIRED)`、`OpenSSL`、`Drogon`、`CURL`、`Threads`；`SDK_ROOT=/usr/local`，`find_library` 仅在该前缀 `lib/` 下查找 SES 核心库（找不到 `FATAL_ERROR`）；`campuswall` 可执行文件使用 `src` 包含路径 + `SDK_ROOT/include`（SYSTEM）；链接 SQLite3_lib、Drogon、cpp-jwt、OpenSSL SSL/Crypto、CURL、Threads、SES 两库；设置 `BUILD_RPATH/INSTALL_RPATH=${SDK_ROOT}/lib`；`-Wall -Wextra`。三个 `copy_*_assets` 自定义目标每次构建复制 `sql/`、`config/`、`www/` 到构建目录并依赖 `campuswall`。
@@ -834,6 +836,7 @@ curl http://127.0.0.1:8081/api/forums
 .gitignore
 .vscode/c_cpp_properties.json
 CMakeLists.txt
+LICENSE
 README.md
 config/config.example.json
 deploy/README.md
