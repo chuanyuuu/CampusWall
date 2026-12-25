@@ -170,6 +170,37 @@ void UserController::modifyBio(const drogon::HttpRequestPtr &req,Callback &&call
         callback(Response::badRequest(e.what()));
     }
 }
+void UserController::modifyAvatar(const drogon::HttpRequestPtr& req, Callback&& callback) {
+    if (!req->attributes()->find("userId")) { callback(Response::badRequest("无法获取userId")); return; }
+    int64_t userId = 0;
+    try {
+        userId = std::stoll(req->attributes()->get<std::string>("userId"));
+    } catch (...) {
+        callback(Response::badRequest("参数格式错误"));
+        return;
+    }
+    try {
+        const auto bodyView = req->getBody();
+        const std::string data(bodyView.data(), bodyView.size());
+        UserService svc(db_);
+        const std::string avatarUrl = svc.updateAvatar(userId, data, minio_);
+        Json::Value res;
+        res["message"] = "头像上传成功";
+        res["avatarUrl"] = avatarUrl;
+        callback(Response::ok(res));
+    } catch (const std::invalid_argument& e) {
+        callback(Response::badRequest(e.what()));
+    } catch (const std::exception& e) {
+        LOG_ERROR << "modifyAvatar failed: userId=" << userId << ", err=" << e.what();
+        Json::Value err;
+        err["code"] = 502;
+        err["message"] = e.what();
+        callback(Response::json(502, err));
+    } catch (...) {
+        callback(Response::internalError());
+    }
+}
+
 void UserController::searchUsers(const drogon::HttpRequestPtr& req, Callback&& callback) {
     try {
         std::string kw = req->getParameter("keyword");
@@ -182,6 +213,7 @@ void UserController::searchUsers(const drogon::HttpRequestPtr& req, Callback&& c
             Json::Value v;
             v["id"] = (Json::Int64)u.id;
             v["username"] = u.username;
+            v["avatarUrl"] = u.avatarKey.empty() ? std::string() : "/files/" + u.avatarKey;
             arr.append(v);
         }
         Json::Value res;

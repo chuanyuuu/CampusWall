@@ -222,6 +222,9 @@ ThreadDetailDTO ThreadService::getThreadDetail(int64_t threadId, int64_t viewerI
         if (author && author->role >= 2) {
             dto.isAdminAuthor = true;
         }
+        if (author && !author->avatarKey.empty()) {
+            dto.authorAvatarUrl = "/files/" + author->avatarKey;
+        }
     }
 
     dto.canDelete = viewerId > 0 && (viewerRole >= 2 || thread.userId == viewerId);
@@ -309,6 +312,7 @@ std::vector<ReplyItemDTO> ThreadService::listReplies(int64_t threadId,
                 ? "我（匿名）" : "匿名同学";
         } else {
             dto.authorName = item.username.empty() ? displayAuthor(item.userId) : item.username;
+            if (!item.avatarKey.empty()) dto.authorAvatarUrl = "/files/" + item.avatarKey;
         }
         result.push_back(std::move(dto));
     }
@@ -428,6 +432,9 @@ std::vector<ThreadItemDTO> ThreadService::buildDTOs(
             }
             if (author && author->role >= 2) {
                 dto.isAdminAuthor = true;
+            }
+            if (author && !author->avatarKey.empty()) {
+                dto.authorAvatarUrl = "/files/" + author->avatarKey;
             }
         }
 

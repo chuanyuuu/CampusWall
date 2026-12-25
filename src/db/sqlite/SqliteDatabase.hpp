@@ -13,6 +13,7 @@
 #include "repo/sqlite/SqliteLikeRepository.hpp"
 #include "repo/sqlite/SqliteFavoriteRepository.hpp"
 #include "repo/sqlite/SqliteRefreshTokenRepository.hpp"
+#include "repo/sqlite/SqliteEmailVerificationRepository.hpp"
 #include "repo/sqlite/SqliteMessagingRepository.hpp"
 
 class SqliteDatabase : public IDatabase {
@@ -33,6 +34,7 @@ class SqliteDatabase : public IDatabase {
         ILikeRepository&         likes()         override { return *likes_; }
         IFavoriteRepository&     favorites()     override { return *favorites_; }
         IRefreshTokenRepository& refreshTokens() override { return *refreshTokens_; }
+        IEmailVerificationRepository& emailCodes() override { return *emailCodes_; }
         IMessagingRepository&    messaging()     override { return *messaging_; }
 
     private:
@@ -48,5 +50,6 @@ class SqliteDatabase : public IDatabase {
         std::unique_ptr<SqliteLikeRepository>         likes_;
         std::unique_ptr<SqliteFavoriteRepository>     favorites_;
         std::unique_ptr<SqliteRefreshTokenRepository> refreshTokens_;
+        std::unique_ptr<SqliteEmailVerificationRepository> emailCodes_;
         std::unique_ptr<SqliteMessagingRepository>    messaging_;
 };

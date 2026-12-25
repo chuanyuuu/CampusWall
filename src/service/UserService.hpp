@@ -2,6 +2,8 @@
 #include "db/IDatabase.hpp"
 #include <cstdint>
 
+struct MinioConfig;
+
 struct UserDetailDTO {
     int64_t     id;
     std::string username;
@@ -18,6 +20,7 @@ class UserService{
         bool modifyPassword(int64_t userId,const std::string& oldPassword,const std::string& newPassword);
         bool modifyUserName(int64_t userId,const std::string& newName);
         bool modifyBio(int64_t userId,const std::string& newBio);
+        std::string updateAvatar(int64_t userId,const std::string& imageData,const MinioConfig& minioConfig);
     private:
         IDatabase& db_;
 };

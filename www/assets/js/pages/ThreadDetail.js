@@ -626,9 +626,15 @@ export default {
           <article class="thread-detail-card">
             <header class="thread-detail-head">
               <a v-if="authorHref" class="thread-avatar-link" :href="authorHref" :aria-label="'查看 ' + (thread.authorName || '用户') + ' 的主页'">
-                <span class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initialOf(thread.authorName || '匿') }}</span>
+                <span class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">
+                  <img v-if="thread.authorAvatarUrl" class="avatar-img" :src="thread.authorAvatarUrl" alt="" loading="lazy" />
+                  <template v-else>{{ initialOf(thread.authorName || '匿') }}</template>
+                </span>
               </a>
-              <span v-else class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initialOf(thread.authorName || '匿') }}</span>
+              <span v-else class="thread-avatar thread-avatar--lg" :class="'tone-' + avatarTone(thread.authorName || thread.id)">
+                <img v-if="thread.authorAvatarUrl" class="avatar-img" :src="thread.authorAvatarUrl" alt="" loading="lazy" />
+                <template v-else>{{ initialOf(thread.authorName || '匿') }}</template>
+              </span>
               <div class="thread-detail-meta">
                 <div class="thread-detail-author">
                   <a v-if="authorHref" class="thread-author-link" :href="authorHref"><strong>{{ thread.authorName || '匿名同学' }}</strong></a>
@@ -705,9 +711,15 @@ export default {
               <div class="reply-list">
               <article v-for="(threadItem, index) in replyThreads" :key="threadItem.root.id" class="reply-card reply-card--root" :style="{ '--i': index }">
                 <a v-if="replyAuthorHref(threadItem.root)" class="reply-avatar-link" :href="replyAuthorHref(threadItem.root)" :aria-label="'查看 ' + (threadItem.root.authorName || '用户') + ' 的主页'">
-                  <span class="reply-avatar" :class="'tone-' + avatarTone(threadItem.root.authorName || threadItem.root.id)">{{ initialOf(threadItem.root.authorName || '匿') }}</span>
+                  <span class="reply-avatar" :class="'tone-' + avatarTone(threadItem.root.authorName || threadItem.root.id)">
+                    <img v-if="threadItem.root.authorAvatarUrl" class="avatar-img" :src="threadItem.root.authorAvatarUrl" alt="" loading="lazy" />
+                    <template v-else>{{ initialOf(threadItem.root.authorName || '匿') }}</template>
+                  </span>
                 </a>
-                <span v-else class="reply-avatar" :class="'tone-' + avatarTone(threadItem.root.authorName || threadItem.root.id)">{{ initialOf(threadItem.root.authorName || '匿') }}</span>
+                <span v-else class="reply-avatar" :class="'tone-' + avatarTone(threadItem.root.authorName || threadItem.root.id)">
+                  <img v-if="threadItem.root.authorAvatarUrl" class="avatar-img" :src="threadItem.root.authorAvatarUrl" alt="" loading="lazy" />
+                  <template v-else>{{ initialOf(threadItem.root.authorName || '匿') }}</template>
+                </span>
                 <div class="reply-body">
                   <div class="reply-meta">
                     <a v-if="replyAuthorHref(threadItem.root)" class="reply-author-link" :href="replyAuthorHref(threadItem.root)"><strong>{{ threadItem.root.authorName || '匿名同学' }}</strong></a>
@@ -730,9 +742,15 @@ export default {
                       <div class="reply-children">
                         <div v-for="child in threadItem.replies" :key="child.id" class="reply-child">
                           <a v-if="replyAuthorHref(child)" class="reply-avatar-link" :href="replyAuthorHref(child)" :aria-label="'查看 ' + (child.authorName || '用户') + ' 的主页'">
-                            <span class="reply-avatar reply-avatar--sm" :class="'tone-' + avatarTone(child.authorName || child.id)">{{ initialOf(child.authorName || '匿') }}</span>
+                            <span class="reply-avatar reply-avatar--sm" :class="'tone-' + avatarTone(child.authorName || child.id)">
+                              <img v-if="child.authorAvatarUrl" class="avatar-img" :src="child.authorAvatarUrl" alt="" loading="lazy" />
+                              <template v-else>{{ initialOf(child.authorName || '匿') }}</template>
+                            </span>
                           </a>
-                          <span v-else class="reply-avatar reply-avatar--sm" :class="'tone-' + avatarTone(child.authorName || child.id)">{{ initialOf(child.authorName || '匿') }}</span>
+                          <span v-else class="reply-avatar reply-avatar--sm" :class="'tone-' + avatarTone(child.authorName || child.id)">
+                            <img v-if="child.authorAvatarUrl" class="avatar-img" :src="child.authorAvatarUrl" alt="" loading="lazy" />
+                            <template v-else>{{ initialOf(child.authorName || '匿') }}</template>
+                          </span>
                           <div class="reply-body">
                             <div class="reply-meta">
                               <a v-if="replyAuthorHref(child)" class="reply-author-link" :href="replyAuthorHref(child)"><strong>{{ child.authorName || '匿名同学' }}</strong></a>

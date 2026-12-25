@@ -168,6 +168,20 @@ export function updateSessionUsername(username) {
   return getSession();
 }
 
+/** 上传/切换头像后同步本地会话中的头像地址。 */
+export function updateSessionAvatar(avatarUrl) {
+  const previous = readUser() || {};
+  previous.avatarUrl = avatarUrl || '';
+  const userJson = JSON.stringify(previous);
+  if (localStorage.getItem(KEYS.user)) localStorage.setItem(KEYS.user, userJson);
+  if (sessionStorage.getItem(KEYS.user)) sessionStorage.setItem(KEYS.user, userJson);
+  if (!localStorage.getItem(KEYS.user) && !sessionStorage.getItem(KEYS.user)) {
+    sessionStorage.setItem(KEYS.user, userJson);
+  }
+  notify();
+  return getSession();
+}
+
 export function getAccessToken() {
   return sessionStorage.getItem(KEYS.access);
 }

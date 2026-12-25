@@ -91,6 +91,7 @@ export async function request(path, options) {
   const auth = options.auth !== false;
   const retry = options.retry !== false;
   const body = options.body;
+  const raw = options.raw === true;
 
   let accessToken = getAccessToken();
   if (auth && accessToken && getRefreshToken() && isExpiring(accessToken, 60)) {
@@ -103,7 +104,8 @@ export async function request(path, options) {
   }
 
   const headers = Object.assign({ Accept: 'application/json' }, options.headers || {});
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined && !raw) headers['Content-Type'] = 'application/json';
+  if (raw && options.contentType) headers['Content-Type'] = options.contentType;
   if (auth && accessToken) headers.Authorization = 'Bearer ' + accessToken;
 
   let response;
@@ -111,7 +113,7 @@ export async function request(path, options) {
     response = await fetch(API_BASE + path, {
       method: method,
       headers: headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? (raw ? body : JSON.stringify(body)) : undefined,
       credentials: 'same-origin',
       cache: 'no-store'
     });
@@ -122,7 +124,7 @@ export async function request(path, options) {
   if (response.status === 401 && auth && retry && getRefreshToken()) {
     try {
       await refreshSession();
-      return request(path, { method: method, body: body, auth: auth, retry: false, headers: options.headers });
+      return request(path, { method: method, body: body, auth: auth, retry: false, headers: options.headers, raw: raw, contentType: options.contentType });
     } catch (error) {
       clearSession();
       throw new ApiError('登录已过期，请重新登录', 401, null);

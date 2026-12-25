@@ -20,6 +20,7 @@ export default {
     const isNotifications = computed(function () { return route.path === '/notifications'; });
     const name = computed(function () { return displayName(session.value); });
     const initial = computed(function () { return initialOf(name.value); });
+    const avatarUrl = computed(function () { return session.value && session.value.user ? (session.value.user.avatarUrl || '') : ''; });
 
     const categories = ref([]);
     const catOpen = ref(true);
@@ -60,6 +61,7 @@ export default {
       isNotifications: isNotifications,
       name: name,
       initial: initial,
+      avatarUrl: avatarUrl,
       roleLabel: roleLabel,
       avatarTone: avatarTone,
       categories: categories,
@@ -130,7 +132,10 @@ export default {
       </div>
 
       <a v-if="session" class="x-account" href="#/me?tab=posts">
-        <span class="avatar" :class="'tone-' + avatarTone(name)">{{ initial }}</span>
+        <span class="avatar" :class="'tone-' + avatarTone(name)">
+          <img v-if="avatarUrl" class="avatar-img" :src="avatarUrl" alt="" />
+          <template v-else>{{ initial }}</template>
+        </span>
         <span class="x-account-meta">
           <strong>{{ name }}</strong>
           <span>{{ roleLabel(session.user.role) }}</span>

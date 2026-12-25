@@ -9,6 +9,7 @@
 #include "repo/ILikeRepository.hpp"
 #include "repo/IForumRepository.hpp"
 #include "repo/IRefreshTokenRepository.hpp"
+#include "repo/IEmailVerificationRepository.hpp"
 #include "repo/IReplyRepository.hpp"
 #include "repo/IThreadRepository.hpp"
 #include "repo/IUserRepository.hpp"
@@ -27,6 +28,7 @@ class IDatabase
         virtual ILikeRepository& likes() = 0;
         virtual IForumRepository& forums() = 0;
         virtual IRefreshTokenRepository& refreshTokens() = 0;
+        virtual IEmailVerificationRepository& emailCodes() = 0;
         virtual IReplyRepository& replies() = 0;
         virtual IThreadRepository& threads() = 0;
         virtual IMessagingRepository& messaging() = 0;

@@ -95,3 +95,11 @@
   .settings-profile-name strong { font-size: 17px; }
   .settings-form-actions .btn { width: 100%; }
 }
+
+/* 头像上传 */
+.avatar-upload-row { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.avatar-upload-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 190px; flex: 1; }
+.avatar-upload-actions .btn { min-width: 120px; }
+.avatar-upload-actions .form-hint { margin: 0; }
+.avatar-upload-actions .field-error { margin: 0; }
+.avatar-upload-preview { flex: none; }

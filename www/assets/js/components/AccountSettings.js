@@ -1,9 +1,9 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { appState, showToast } from '../core/store.js';
-import { updateSessionUsername, clearSession } from '../core/storage.js';
+import { updateSessionUsername, updateSessionAvatar, clearSession } from '../core/storage.js';
 import { navigate } from '../core/router.js';
 import { initialOf, avatarTone, roleLabel, formatDateTime } from '../core/utils.js';
-import { getUserDetail, updateUsername, updateBio, updatePassword } from '../services/user.js';
+import { getUserDetail, updateUsername, updateBio, updatePassword, uploadAvatar } from '../services/user.js';
 
 export default {
   name: 'AccountSettings',
@@ -39,6 +39,50 @@ export default {
     const showNext = ref(false);
     const showConfirm = ref(false);
     const passwordSaving = ref(false);
+
+    const avatarUploading = ref(false);
+    const avatarError = ref('');
+    const avatarInput = ref(null);
+
+    function pickAvatar() {
+      if (avatarUploading.value) return;
+      avatarError.value = '';
+      if (avatarInput.value) {
+        avatarInput.value.value = '';
+        avatarInput.value.click();
+      }
+    }
+
+    async function onAvatarPick(event) {
+      const input = event && event.target;
+      const file = input && input.files && input.files[0];
+      if (input) input.value = '';
+      if (!file) return;
+      if (!/^image\/(jpeg|png|gif|webp)$/i.test(file.type)) {
+        avatarError.value = '仅支持 JPG、PNG、GIF、WebP 图片';
+        showToast(avatarError.value, 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        avatarError.value = '单张图片不能超过 5MB';
+        showToast(avatarError.value, 'error');
+        return;
+      }
+      avatarUploading.value = true;
+      avatarError.value = '';
+      try {
+        const data = await uploadAvatar(file);
+        if (!data || !data.avatarUrl) throw new Error('服务器返回的数据不完整');
+        profile.value = Object.assign({}, profile.value, { avatarUrl: data.avatarUrl });
+        updateSessionAvatar(data.avatarUrl);
+        showToast(data.message || '头像上传成功', 'success');
+      } catch (error) {
+        avatarError.value = (error && error.message) || '头像上传失败，请稍后重试';
+        showToast(avatarError.value, 'error');
+      } finally {
+        avatarUploading.value = false;
+      }
+    }
 
     async function loadProfile() {
       if (!userId.value) { loading.value = false; return; }
@@ -176,6 +220,11 @@ export default {
       passwordSaving: passwordSaving,
       clearPasswordError: clearPasswordError,
       savePassword: savePassword,
+      avatarUploading: avatarUploading,
+      avatarError: avatarError,
+      avatarInput: avatarInput,
+      pickAvatar: pickAvatar,
+      onAvatarPick: onAvatarPick,
       initialOf: initialOf,
       avatarTone: avatarTone,
       roleLabel: roleLabel,
@@ -198,7 +247,10 @@ export default {
 
       <div v-else-if="profile" class="settings-stack">
         <section class="settings-profile" aria-label="账号概览">
-          <span class="avatar settings-avatar" :class="'tone-' + avatarTone(profile.username)">{{ initialOf(profile.username) }}</span>
+          <span class="avatar settings-avatar" :class="'tone-' + avatarTone(profile.username)">
+            <img v-if="profile.avatarUrl" class="avatar-img" :src="profile.avatarUrl" alt="头像" />
+            <template v-else>{{ initialOf(profile.username) }}</template>
+          </span>
           <div class="settings-profile-main">
             <div class="settings-profile-name">
               <strong>{{ profile.username }}</strong>
@@ -206,6 +258,28 @@ export default {
             </div>
             <p class="settings-profile-meta">ID #{{ profile.id }} · 加入于 {{ formatDateTime(profile.createdAt) }}</p>
             <p class="settings-profile-bio" :class="{ 'is-empty': !profile.bio }">{{ profile.bio || '还没有填写个人简介' }}</p>
+          </div>
+        </section>
+
+        <section class="settings-card" aria-label="个人头像">
+          <header class="settings-card-head">
+            <div class="settings-card-title"><UiIcon name="image" :size="18" /><h2>个人头像</h2></div>
+            <p class="settings-card-sub">上传后会在顶部栏、帖子、评论和个人主页显示；支持 JPG、PNG、GIF、WebP，单张不超过 5MB。</p>
+          </header>
+          <div class="avatar-upload-row">
+            <span class="avatar settings-avatar avatar-upload-preview" :class="'tone-' + avatarTone(profile.username)">
+              <img v-if="profile.avatarUrl" class="avatar-img" :src="profile.avatarUrl" alt="头像预览" />
+              <template v-else>{{ initialOf(profile.username) }}</template>
+            </span>
+            <div class="avatar-upload-actions">
+              <button class="btn btn-primary" type="button" :disabled="avatarUploading" @click="pickAvatar">
+                <span v-if="avatarUploading" class="spinner" aria-hidden="true"></span>
+                <span>{{ avatarUploading ? '上传中…' : (profile.avatarUrl ? '更换头像' : '上传头像') }}</span>
+              </button>
+              <input ref="avatarInput" class="sr-only" type="file" accept="image/jpeg,image/png,image/gif,image/webp" aria-label="选择头像图片" @change="onAvatarPick" />
+              <p v-if="avatarError" class="field-error" role="alert">{{ avatarError }}</p>
+              <p v-else class="form-hint">点击按钮选择图片，上传成功后立即生效。</p>
+            </div>
           </div>
         </section>
 

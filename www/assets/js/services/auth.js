@@ -16,3 +16,11 @@ export function logout(refreshToken) {
     retry: true
   });
 }
+
+export function sendRegisterEmailCode(email) {
+  return request('/api/auth/send-code', { method: 'POST', body: { email: email }, auth: false });
+}
+
+export function getAuthConfig() {
+  return request('/api/auth/config', { method: 'GET', auth: false, retry: false });
+}

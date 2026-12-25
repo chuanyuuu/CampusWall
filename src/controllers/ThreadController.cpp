@@ -97,6 +97,7 @@ Json::Value buildReplyJson(const std::vector<ReplyItemDTO>& replies) {
         v["id"] = (Json::Int64)item.id;
         v["userId"] = (Json::Int64)item.userId;
         v["authorName"] = item.authorName;
+        v["authorAvatarUrl"] = item.authorAvatarUrl;
         v["isAnonymous"] = item.isAnonymous;
         if (item.parentReplyId.has_value()) {
             v["parentReplyId"] = (Json::Int64)*item.parentReplyId;
@@ -131,6 +132,7 @@ Json::Value ThreadController::buildListJson(const std::vector<ThreadItemDTO> &it
         v["forumId"] = (Json::Int64)item.forumId;
         v["authorId"] = (Json::Int64)item.authorId;
         v["authorName"] = item.authorName;
+        v["authorAvatarUrl"] = item.authorAvatarUrl;
         v["title"] = item.title;
         v["contentPreview"] = item.contentPreview;
         v["isAnonymous"] = item.isAnonymous;
@@ -201,6 +203,7 @@ void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& call
         res["content"]     = dto.content;
         res["authorId"]    = (Json::Int64)dto.authorId;
         res["authorName"]  = dto.authorName;
+        res["authorAvatarUrl"] = dto.authorAvatarUrl;
         res["isAnonymous"] = dto.isAnonymous;
         res["isAdminAuthor"] = dto.isAdminAuthor;
         res["likeCount"]   = (Json::Int64)dto.likeCount;
@@ -212,10 +215,12 @@ void ThreadController::detail(const drogon::HttpRequestPtr& req, CallBack&& call
         res["canDelete"]   = dto.canDelete;
         
         Json::Value atts(Json::arrayValue);
+        std::string fileBase = url_.empty() ? "/files/" : url_;
+        if (!fileBase.empty() && fileBase.back() != '/') fileBase.push_back('/');
         for (const auto& a : dto.attachments) {
             Json::Value av;
             av["id"]   = (Json::Int64)a.id;
-            av["url"]  = "/files/" + a.storageKey; 
+            av["url"]  = fileBase + a.storageKey;
             av["mime"] = a.mimeType;
             atts.append(av);
         }

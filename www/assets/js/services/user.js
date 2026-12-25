@@ -25,6 +25,16 @@ export function updatePassword(oldPassword, newPassword) {
   });
 }
 
+export function uploadAvatar(file) {
+  const filename = encodeURIComponent((file && file.name) || 'avatar');
+  return request('/api/user/avatar?filename=' + filename, {
+    method: 'POST',
+    body: file,
+    raw: true,
+    contentType: (file && file.type) || 'application/octet-stream'
+  });
+}
+
 export function getUserProfile(userId) {
   return request('/api/users/' + encodeURIComponent(userId));
 }

@@ -142,9 +142,15 @@ export default {
   template: `
     <article class="post-row reveal" :style="{ '--i': index }">
       <a v-if="authorHref" class="post-avatar-link" :href="authorHref" :aria-label="'查看 ' + (thread.authorName || '用户') + ' 的主页'">
-        <span class="post-avatar" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initial }}</span>
+        <span class="post-avatar" :class="'tone-' + avatarTone(thread.authorName || thread.id)">
+          <img v-if="thread.authorAvatarUrl" class="avatar-img" :src="thread.authorAvatarUrl" alt="" loading="lazy" />
+          <template v-else>{{ initial }}</template>
+        </span>
       </a>
-      <span v-else class="post-avatar" :class="'tone-' + avatarTone(thread.authorName || thread.id)">{{ initial }}</span>
+      <span v-else class="post-avatar" :class="'tone-' + avatarTone(thread.authorName || thread.id)">
+        <img v-if="thread.authorAvatarUrl" class="avatar-img" :src="thread.authorAvatarUrl" alt="" loading="lazy" />
+        <template v-else>{{ initial }}</template>
+      </span>
       <div class="post-main">
         <div class="post-head">
           <a v-if="authorHref" class="post-author post-author-link" :href="authorHref">{{ thread.authorName || '匿名同学' }}</a>

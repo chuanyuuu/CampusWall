@@ -1,4 +1,4 @@
-import { ref, reactive, computed, onMounted, nextTick } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { listForums } from '../services/forums.js';
@@ -6,6 +6,7 @@ import { createThread } from '../services/threads.js';
 import { renderMarkdown } from '../core/markdown.js';
 import { searchUsers } from '../services/user.js';
 import { findMentionTrigger, insertMention } from '../core/mention.js';
+import { uploadImage } from '../services/attachments.js';
 
 export default {
   name: 'ThreadCreate',
@@ -38,6 +39,8 @@ export default {
     const mdTextarea = ref(null);
     const fileInput = ref(null);
     const localImages = ref([]);
+    const MAX_IMAGES = 4;
+    const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
     const tagOptions = ['日常', '求助', '分享', '吐槽', '活动', '学习'];
     const selectedTags = ref([]);
     let imageSeq = 0;
@@ -77,21 +80,44 @@ export default {
       nextTick(function () { if (!el) return; el.focus(); const p2 = pos + prefix.length; el.setSelectionRange(p2, p2); });
     }
     function pickImage() {
+      if (!loggedIn.value) { showToast('登录后才能上传图片', 'info'); return; }
+      if (localImages.value.length >= MAX_IMAGES) { showToast('最多上传 4 张图片', 'info'); return; }
       if (fileInput.value) { fileInput.value.value = ''; fileInput.value.click(); }
     }
+    async function uploadPickedImage(item, file) {
+      try {
+        const data = await uploadImage(file);
+        if (!data || !data.attachmentId) throw new Error('服务器返回的数据不完整');
+        item.attachmentId = Number(data.attachmentId);
+        item.status = 'done';
+        item.error = '';
+      } catch (error) {
+        item.status = 'failed';
+        item.error = (error && error.message) || '上传失败';
+        showToast(item.error, 'error');
+      }
+    }
     function onPickFiles(event) {
-      const files = Array.from((event.target && event.target.files) || []);
-      files.slice(0, 4).forEach(function (file) {
-        if (!/^image\//.test(file.type)) return;
-        if (file.size > 2 * 1024 * 1024) { showToast('图片不能超过 2MB', 'error'); return; }
-        const reader = new FileReader();
-        reader.onload = function () {
-          localImages.value.push({ id: ++imageSeq, name: file.name, dataUrl: String(reader.result || '') });
-        };
-        reader.readAsDataURL(file);
+      const input = event.target;
+      const files = Array.from((input && input.files) || []);
+      if (input) input.value = '';
+      if (!loggedIn.value) { showToast('登录后才能上传图片', 'info'); return; }
+      const remain = MAX_IMAGES - localImages.value.length;
+      if (remain <= 0) { showToast('最多上传 4 张图片', 'info'); return; }
+      const picked = files.slice(0, remain);
+      picked.forEach(function (file) {
+        if (!/^image\/(jpeg|png|gif|webp)$/i.test(file.type)) { showToast('仅支持 JPG、PNG、GIF、WebP 图片', 'error'); return; }
+        if (file.size > MAX_IMAGE_SIZE) { showToast('单张图片不能超过 5MB', 'error'); return; }
+        const previewUrl = URL.createObjectURL(file);
+        localImages.value.push({ id: ++imageSeq, name: file.name, dataUrl: previewUrl, url: '', attachmentId: 0, status: 'uploading', error: '' });
+        const item = localImages.value[localImages.value.length - 1];
+        uploadPickedImage(item, file);
       });
+      if (files.length > remain) showToast('最多上传 4 张图片，已保留前 ' + remain + ' 张', 'info');
     }
     function removeLocalImage(id) {
+      const target = localImages.value.find(function (img) { return img.id === id; });
+      if (target && target.dataUrl && String(target.dataUrl).startsWith('blob:')) URL.revokeObjectURL(target.dataUrl);
       localImages.value = localImages.value.filter(function (img) { return img.id !== id; });
     }
     function insertImageUrl() {
@@ -252,9 +278,30 @@ export default {
       return !errors.forumId && !errors.title && !errors.content;
     }
 
+    function showValidationFeedback() {
+      const first = errors.forumId || errors.title || errors.content;
+      if (!first) return;
+      showToast(first, 'error');
+      nextTick(function () {
+        const target = document.querySelector('.compose-form .field-error');
+        if (target && target.scrollIntoView) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      });
+    }
+
     async function submit() {
       if (submitting.value) return;
-      if (!validate()) return;
+      if (localImages.value.some(function (img) { return img.status === 'uploading'; })) {
+        showToast('图片正在上传，请等待上传完成后再发布', 'info');
+        return;
+      }
+      if (localImages.value.some(function (img) { return img.status === 'failed'; })) {
+        showToast('有图片上传失败，请移除后重试', 'error');
+        return;
+      }
+      if (!validate()) {
+        showValidationFeedback();
+        return;
+      }
 
       submitting.value = true;
       try {
@@ -268,7 +315,7 @@ export default {
           title: form.title.trim(),
           content: finalContent,
           isAnonymous: loggedIn.value ? !!form.isAnonymous : true,
-          attachmentIds: []
+          attachmentIds: localImages.value.filter(function (img) { return img.status === 'done' && img.attachmentId > 0; }).map(function (img) { return img.attachmentId; })
         });
         if (!data || !data.threadId) throw new Error('服务器返回的数据不完整');
         showToast('发帖成功', 'success');
@@ -281,6 +328,7 @@ export default {
           navigate('/auth', { redirect: '/new' + preset });
         } else {
           errors.general = (requestError && requestError.message) || '发帖失败，请稍后重试';
+          showToast(errors.general, 'error');
         }
       } finally {
         submitting.value = false;
@@ -288,6 +336,11 @@ export default {
     }
 
     onMounted(loadForums);
+    onBeforeUnmount(function () {
+      localImages.value.forEach(function (img) {
+        if (img.dataUrl && String(img.dataUrl).startsWith('blob:')) URL.revokeObjectURL(img.dataUrl);
+      });
+    });
 
     return {
       session: session,
@@ -411,6 +464,7 @@ export default {
                     <div class="md-toolbar">
                       <button v-for="tool in mdTools" :key="tool.id" class="md-tool" type="button" :title="tool.title" :aria-label="tool.title" @click="tool.run()"><UiIcon :name="tool.icon" :size="16" /></button>
                       <button class="md-tool" type="button" title="插入图片链接" aria-label="插入图片链接" @click="insertImageUrl"><UiIcon name="image" :size="16" /></button>
+                      <button class="md-tool" type="button" title="上传图片" aria-label="上传图片" :disabled="!loggedIn" @click="pickImage"><UiIcon name="upload" :size="16" /></button>
                       <span class="md-toolbar-spacer"></span>
                       <div class="md-mode" role="tablist" aria-label="编辑模式">
                         <button type="button" role="tab" :aria-selected="mdMode === 'edit' ? 'true' : 'false'" :class="{ active: mdMode === 'edit' }" @click="mdMode = 'edit'">编辑</button>
@@ -432,14 +486,20 @@ export default {
                     </div>
                     <button class="md-collapse-toggle" type="button" @click="mdCollapsed = !mdCollapsed"><UiIcon :name="mdCollapsed ? 'chevronDown' : 'chevronUp'" :size="14" /><span>{{ mdCollapsed ? '展开编辑器' : '收起编辑器' }}</span></button>
                   </div>
-                  <input ref="fileInput" type="file" accept="image/*" multiple class="sr-only" aria-hidden="true" tabindex="-1" @change="onPickFiles" />
+                  <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple class="sr-only" aria-hidden="true" tabindex="-1" @change="onPickFiles" />
+                  <div class="compose-image-bar">
+                    <button class="ghost-btn compose-image-btn" type="button" :disabled="!loggedIn || localImages.length >= 4" @click="pickImage"><UiIcon name="upload" :size="16" /><span>上传图片</span></button>
+                    <span class="form-hint">{{ loggedIn ? '支持 JPG、PNG、GIF、WebP，单张不超过 5MB，最多 4 张' : '登录后可以上传图片' }}</span>
+                  </div>
                   <div v-if="localImages.length" class="img-preview-row">
-                    <div v-for="img in localImages" :key="'l' + img.id" class="img-preview-item">
+                    <div v-for="img in localImages" :key="'l' + img.id" class="img-preview-item" :class="{ 'is-uploading': img.status === 'uploading', 'is-failed': img.status === 'failed' }">
                       <img :src="img.dataUrl" :alt="img.name" />
+                      <span v-if="img.status === 'uploading'" class="img-upload-state">上传中…</span>
+                      <span v-else-if="img.status === 'failed'" class="img-upload-state img-upload-state--error">上传失败</span>
                       <button type="button" aria-label="移除图片" @click="removeLocalImage(img.id)">✕</button>
                     </div>
                   </div>
-                  <p v-if="localImages.length" class="form-hint">本地图片仅作预览（服务端暂未开放上传），发帖可用图片链接插入 Markdown。</p>
+                  <p v-if="localImages.length" class="form-hint">图片上传完成后会随帖子一起发布。</p>
                   <div v-if="mentionOpen && mentionItems.length" class="mention-pop mention-pop--down" role="listbox" aria-label="选择要 @ 的同学">
                     <button v-for="(u, i) in mentionItems" :key="u.id" type="button" class="mention-item" :class="{ active: i === mentionIndex }" role="option" :aria-selected="i === mentionIndex ? 'true' : 'false'" @mousedown.prevent @click="pickContentMention(u)">@{{ u.username }}</button>
                   </div>

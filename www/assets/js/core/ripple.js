@@ -21,7 +21,12 @@ export function initButtonRipple() {
     const rect = target.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
-    target.classList.add('btn-ripple-host');
+    // 只给 static 定位的按钮添加 relative 宿主类；对于 fixed/absolute 元素（右下角发帖按钮、
+    // 回到顶部按钮等）只添加裁剪类，否则 position:relative !important 会把它们拽回文档流并
+    // 导致点击时按钮“消失”、甚至无法触发链接跳转。
+    const computedPosition = window.getComputedStyle(target).position;
+    if (computedPosition === 'static') target.classList.add('btn-ripple-host');
+    else target.classList.add('btn-ripple-clip');
     const size = Math.max(rect.width, rect.height) * 1.15;
     const span = document.createElement('span');
     span.className = 'btn-ripple';

@@ -382,3 +382,26 @@ body .topbar--auth .ghost-pill:hover { background: rgba(255, 255, 255, .26); }
   .auth-form { gap: 12px; }
   .auth-form .input { height: 45px; font-size: 14px; }
 }
+
+/* ---------- 注册邮箱验证码 ---------- */
+.code-row { display: flex; align-items: center; gap: 10px; }
+.code-row .input-wrap { flex: 1; min-width: 0; }
+.code-send-btn {
+  flex: none;
+  height: 46px;
+  min-width: 118px;
+  padding: 0 14px;
+  border: 1px solid rgba(29, 155, 240, .28);
+  border-radius: 12px;
+  background: rgba(29, 155, 240, .08);
+  color: var(--blue-700);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, opacity .18s ease;
+}
+.code-send-btn:hover:not(:disabled) { background: rgba(29, 155, 240, .14); border-color: rgba(29, 155, 240, .42); }
+.code-send-btn:disabled { opacity: .58; cursor: default; }
+@media (max-width: 420px) {
+  .code-send-btn { min-width: 104px; padding: 0 10px; font-size: 12.5px; }
+}

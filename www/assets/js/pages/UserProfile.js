@@ -234,7 +234,10 @@ export default {
             <section class="user-hero">
               <div class="user-cover" aria-hidden="true"></div>
               <div class="user-hero-body">
-                <span class="avatar user-hero-avatar" :class="'tone-' + avatarTone(profile.username)">{{ initialOf(profile.username) }}</span>
+                <span class="avatar user-hero-avatar" :class="'tone-' + avatarTone(profile.username)">
+                  <img v-if="profile.avatarUrl" class="avatar-img" :src="profile.avatarUrl" alt="头像" />
+                  <template v-else>{{ initialOf(profile.username) }}</template>
+                </span>
                 <div class="user-hero-main">
                   <div class="user-hero-name">
                     <h1>{{ profile.username }}</h1>

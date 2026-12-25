@@ -39,7 +39,7 @@ export default {
     const meta = computed(function () { return TAB_META[tab.value] || TAB_META.posts; });
     const pageTitle = computed(function () { return tab.value === 'settings' ? '账号设置' : '我的校园墙'; });
     const pageSub = computed(function () {
-      if (tab.value === 'settings') return '修改你的用户名、个人简介和登录密码';
+      if (tab.value === 'settings') return '修改你的头像、用户名、个人简介和登录密码';
       return '管理你发布的帖子，以及点赞、收藏过的内容';
     });
     const session = computed(function () { return appState.session; });

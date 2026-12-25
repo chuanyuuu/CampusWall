@@ -7,7 +7,8 @@ import { initialOf, displayName, roleLabel, avatarTone } from '../core/utils.js'
 import { rtState } from '../core/ws.js';
 import { openDrawer } from '../core/ui.js';
 import { searchThreads } from '../services/threads.js';
-import { searchUsers } from '../services/user.js';
+import { searchUsers, getUserDetail } from '../services/user.js';
+import { updateSessionAvatar } from '../core/storage.js';
 
 export default {
   name: 'TopBar',
@@ -25,6 +26,7 @@ export default {
       return '#/auth?redirect=' + encodeURIComponent(fullPath);
     });
     const initial = computed(function () { return initialOf(displayName(session.value)); });
+    const avatarUrl = computed(function () { return session.value && session.value.user ? (session.value.user.avatarUrl || '') : ''; });
     const name = computed(function () { return displayName(session.value); });
     const profileHref = computed(function () {
       return session.value && session.value.user ? '#/user/' + session.value.user.userId : '#/';
@@ -96,7 +98,19 @@ export default {
     watch(function () { return route.path; }, function () { menuOpen.value = false; searchOpen.value = false; });
     watch(session, function () { menuOpen.value = false; });
 
+    // 顶栏 / 侧栏共享当前用户头像：登录后拉取一次账号详情，上传头像后 session 也会立即更新。
+    watch(function () {
+      return session.value && session.value.user ? session.value.user.userId : null;
+    }, async function (userId) {
+      if (!userId) return;
+      try {
+        const profile = await getUserDetail(userId);
+        updateSessionAvatar(profile && profile.avatarUrl ? profile.avatarUrl : '');
+      } catch (error) { /* 保留本地已缓存的头像 */ }
+    }, { immediate: true });
+
     return {
+      avatarUrl: avatarUrl,
       session: session,
       name: name,
       initial: initial,
@@ -189,14 +203,20 @@ export default {
             </template>
             <div v-if="session" class="user-menu" ref="menuRef">
               <button class="user-chip" type="button" aria-haspopup="menu" :aria-expanded="menuOpen ? 'true' : 'false'" @click.stop="toggleMenu">
-                <span class="avatar" :class="'tone-' + avatarTone(name)">{{ initial }}</span>
+                <span class="avatar" :class="'tone-' + avatarTone(name)">
+                  <img v-if="avatarUrl" class="avatar-img" :src="avatarUrl" alt="" />
+                  <template v-else>{{ initial }}</template>
+                </span>
                 <span class="user-chip-name">{{ name }}</span>
                 <UiIcon name="chevronDown" :size="16" />
               </button>
               <transition name="pop">
                 <div v-if="menuOpen" class="user-dropdown" role="menu">
                   <div class="user-dropdown-head">
-                    <span class="avatar avatar-lg" :class="'tone-' + avatarTone(name)">{{ initial }}</span>
+                    <span class="avatar avatar-lg" :class="'tone-' + avatarTone(name)">
+                      <img v-if="avatarUrl" class="avatar-img" :src="avatarUrl" alt="" />
+                      <template v-else>{{ initial }}</template>
+                    </span>
                     <div class="user-dropdown-meta">
                       <strong>{{ name }}</strong>
                       <span>{{ roleLabel(session.user.role) }} · ID {{ session.user.userId }}</span>

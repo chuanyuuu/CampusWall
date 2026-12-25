@@ -663,6 +663,8 @@ html[data-theme="light"] .app-root:not(.is-auth) .md-preview pre { background: r
 @keyframes cwFavMorph { 0% { transform: scale(.6) rotate(-18deg); } 55% { transform: scale(1.25) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
 .app-root .share-item:hover, .app-root .mention-item:hover, .app-root .dropdown-item:hover { transform: translateX(2px); }
 .app-root .btn-ripple-host { position: relative !important; overflow: hidden !important; }
+.app-root .btn-ripple-clip { overflow: hidden !important; }
+.app-root .compose-fab.btn-ripple-host, .app-root .back-to-top.btn-ripple-host { position: fixed !important; }
 .btn-ripple { position: absolute; z-index: 1; border-radius: 50%; background: currentColor; opacity: .14; pointer-events: none; transform: scale(0); animation: cwRippleExpand .5s ease-out forwards; }
 @keyframes cwRippleExpand { to { transform: scale(2.6); opacity: 0; } }
 

@@ -59,12 +59,14 @@ bool AuthFilter::isPublic(const drogon::HttpRequestPtr& req) {
     // 登出和刷新令牌由请求体中的 refreshToken 自身完成校验，
     // 不应因为 accessToken 过期而被拦住，否则刷新/登出流程无法工作。
     if (path == "/api/auth/login" || path == "/api/auth/register" ||
-        path == "/api/auth/refresh" || path == "/api/auth/logout") return true;
+        path == "/api/auth/refresh" || path == "/api/auth/logout" ||
+        path == "/api/auth/send-code" || path == "/api/auth/config") return true;
 
     // 游客可以发帖（服务层会自动匿名），点赞、收藏、评论等写操作仍需登录。
     if (method == drogon::Post && path == "/api/threads") return true;
 
     if (method == drogon::Get) {
+        if (path.rfind("/files/", 0) == 0) return true;
         if (path == "/api/threads" || path.rfind("/api/threads/", 0) == 0) return true;
         if (path == "/api/link-preview") return true;
         if (path == "/api/user-search") return true;

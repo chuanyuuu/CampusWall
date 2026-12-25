@@ -1,8 +1,8 @@
-import { ref, reactive, computed, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import { appState, showToast } from '../core/store.js';
 import { navigate } from '../core/router.js';
 import { saveSession } from '../core/storage.js';
-import { login, register } from '../services/auth.js';
+import { login, register, sendRegisterEmailCode, getAuthConfig } from '../services/auth.js';
 
 export default {
   name: 'AuthPage',
@@ -15,6 +15,7 @@ export default {
       password: '',
       confirm: '',
       email: '',
+      emailCode: '',
       captcha: '',
       remember: true
     });
@@ -23,6 +24,7 @@ export default {
       password: '',
       confirm: '',
       email: '',
+      emailCode: '',
       captcha: '',
       general: ''
     });
@@ -31,7 +33,16 @@ export default {
     const formShake = ref(false);
     const captchaRef = ref(null);
     const session = computed(function () { return appState.session; });
+    const codeSending = ref(false);
+    const codeCooldown = ref(0);
+    const emailCodeRequired = ref(true);
+    const codeButtonText = computed(function () {
+      if (codeSending.value) return '发送中...';
+      if (codeCooldown.value > 0) return codeCooldown.value + 's 后重发';
+      return '发送验证码';
+    });
     let shakeTimer = null;
+    let codeTimer = null;
 
     /* 背景随机二次元人物图：每次打开都换一张；加载失败则回退到渐变底色 */
     const AUTH_BG_API = 'https://www.loliapi.com/acg/pc/';
@@ -46,7 +57,25 @@ export default {
     function onBgLoad() { bgReady.value = true; }
     function onBgError() { bgFailed.value = true; }
 
-    onMounted(function () { loadBackground(); });
+    async function loadAuthConfig() {
+      try {
+        const data = await getAuthConfig();
+        if (data && typeof data.requireEmailCode === 'boolean') {
+          emailCodeRequired.value = data.requireEmailCode;
+          if (!emailCodeRequired.value) {
+            errors.emailCode = '';
+            form.emailCode = '';
+            stopCodeCooldown();
+          }
+        }
+      } catch (error) { /* 接口失败时保持默认的验证码流程 */ }
+    }
+
+    onMounted(function () { loadBackground(); loadAuthConfig(); });
+    onBeforeUnmount(function () {
+      window.clearTimeout(shakeTimer);
+      stopCodeCooldown();
+    });
 
     function clearError(field) {
       if (field === 'general') {
@@ -88,8 +117,14 @@ export default {
         else if (!value) errors.email = '请输入邮箱地址';
         else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) errors.email = '邮箱格式不正确';
         else errors.email = '';
+      } else if (field === 'emailCode') {
+        if (mode.value !== 'register' || !emailCodeRequired.value) errors.emailCode = '';
+        else if (!value) errors.emailCode = '请输入邮箱验证码';
+        else if (!/^\d{6}$/.test(value)) errors.emailCode = '请输入 6 位邮箱验证码';
+        else errors.emailCode = '';
       } else if (field === 'captcha') {
-        if (!value) errors.captcha = '请输入验证码';
+        if (mode.value !== 'login') errors.captcha = '';
+        else if (!value) errors.captcha = '请输入验证码';
         else if (!captchaRef.value || !captchaRef.value.validate(value)) errors.captcha = '验证码错误，请重新输入';
         else errors.captcha = '';
       }
@@ -98,9 +133,11 @@ export default {
 
     function validateAll() {
       errors.general = '';
+      const registerFields = ['username', 'password', 'confirm', 'email'];
+      if (emailCodeRequired.value) registerFields.push('emailCode');
       const fields = mode.value === 'login'
         ? ['username', 'password', 'captcha']
-        : ['username', 'password', 'confirm', 'email', 'captcha'];
+        : registerFields;
       let valid = true;
       fields.forEach(function (field) {
         if (!validateField(field)) valid = false;
@@ -114,14 +151,63 @@ export default {
       errors.captcha = '';
     }
 
+    function stopCodeCooldown() {
+      if (codeTimer !== null) {
+        window.clearInterval(codeTimer);
+        codeTimer = null;
+      }
+      codeCooldown.value = 0;
+    }
+
+    function startCodeCooldown(seconds) {
+      stopCodeCooldown();
+      codeCooldown.value = Math.max(1, Math.ceil(Number(seconds) || 60));
+      codeTimer = window.setInterval(function () {
+        if (codeCooldown.value <= 1) {
+          stopCodeCooldown();
+        } else {
+          codeCooldown.value -= 1;
+        }
+      }, 1000);
+    }
+
+    async function sendCode() {
+      if (!emailCodeRequired.value) return;
+      if (mode.value !== 'register' || codeSending.value || codeCooldown.value > 0) return;
+      errors.emailCode = '';
+      errors.general = '';
+      if (!validateField('email')) return;
+      codeSending.value = true;
+      try {
+        const data = await sendRegisterEmailCode(form.email.trim());
+        startCodeCooldown((data && data.retryAfter) || 60);
+        showToast((data && data.message) || '验证码已发送，请查收邮箱', 'success');
+      } catch (requestError) {
+        const message = (requestError && requestError.message) || '验证码发送失败，请稍后重试';
+        const retryAfter = Number(requestError && requestError.payload && requestError.payload.retryAfter);
+        if (requestError && requestError.status === 429 && retryAfter > 0) {
+          startCodeCooldown(retryAfter);
+          errors.email = message;
+        } else if (requestError && requestError.status === 400) {
+          errors.email = message;
+        } else {
+          errors.emailCode = message;
+        }
+        showToast(message, 'error');
+      } finally {
+        codeSending.value = false;
+      }
+    }
+
     function switchMode(nextMode) {
-      if (loading.value || mode.value === nextMode) return;
+      if (loading.value || codeSending.value || mode.value === nextMode) return;
       mode.value = nextMode;
       clearErrors();
       showPassword.value = false;
       form.password = '';
       form.confirm = '';
       form.email = '';
+      form.emailCode = '';
       form.captcha = '';
       if (captchaRef.value) captchaRef.value.refresh();
     }
@@ -152,7 +238,9 @@ export default {
         if (mode.value === 'login') {
           data = await login({ username: username, password: form.password });
         } else {
-          data = await register({ username: username, password: form.password, email: form.email.trim() });
+          const payload = { username: username, password: form.password, email: form.email.trim() };
+          if (emailCodeRequired.value) payload.code = form.emailCode.trim();
+          data = await register(payload);
         }
         if (!data || !data.accessToken || !data.refreshToken) {
           throw new Error('服务器返回的数据不完整');
@@ -191,6 +279,11 @@ export default {
       validateField: validateField,
       switchMode: switchMode,
       refreshCaptcha: refreshCaptcha,
+      sendCode: sendCode,
+      codeSending: codeSending,
+      codeCooldown: codeCooldown,
+      codeButtonText: codeButtonText,
+      emailCodeRequired: emailCodeRequired,
       submit: submit,
       bgSrc: bgSrc,
       bgReady: bgReady,
@@ -287,10 +380,22 @@ export default {
                       </div>
                       <transition name="field-error"><p v-if="errors.email" class="field-error">{{ errors.email }}</p></transition>
                     </div>
+
+                    <div v-if="emailCodeRequired" class="form-field" :class="{ hasError: errors.emailCode }">
+                      <label for="auth-email-code">邮箱验证码</label>
+                      <div class="code-row">
+                        <div class="input-wrap">
+                          <span class="input-icon"><UiIcon name="shield" :size="18" /></span>
+                          <input id="auth-email-code" v-model="form.emailCode" class="input" type="text" name="emailCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="输入 6 位邮箱验证码" :aria-invalid="errors.emailCode ? 'true' : 'false'" @input="clearError('emailCode')" @blur="validateField('emailCode')" />
+                        </div>
+                        <button class="code-send-btn" type="button" :disabled="codeSending || codeCooldown > 0" @click="sendCode">{{ codeButtonText }}</button>
+                      </div>
+                      <transition name="field-error"><p v-if="errors.emailCode" class="field-error">{{ errors.emailCode }}</p></transition>
+                    </div>
                   </template>
 
-                  <div class="form-field" :class="{ hasError: errors.captcha }">
-                    <label for="auth-captcha">验证码</label>
+                  <div v-if="mode === 'login'" class="form-field" :class="{ hasError: errors.captcha }">
+                    <label for="auth-captcha">图形验证码</label>
                     <div class="captcha-row">
                       <div class="input-wrap">
                         <span class="input-icon"><UiIcon name="shield" :size="18" /></span>

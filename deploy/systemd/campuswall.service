@@ -1,0 +1,16 @@
+[Unit]
+Description=CampusWall Drogon backend (local)
+After=network.target minio-campuswall.service
+Wants=minio-campuswall.service
+
+[Service]
+Type=simple
+User=chuanyuuu
+Group=chuanyuuu
+WorkingDirectory=/home/chuanyuuu/projects/CampusWall
+ExecStart=/home/chuanyuuu/projects/CampusWall/build/campuswall
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

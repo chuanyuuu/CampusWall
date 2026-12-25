@@ -1,6 +1,8 @@
 #include "service/UserService.hpp"
 #include "auth/PasswordHash.hpp"
+#include "common/ImageUtils.h"
 #include "common/Logger.hpp"
+#include "common/MinioClient.h"
 #include "models/User.hpp"
 #include <cstddef>
 #include <exception>
@@ -29,7 +31,7 @@ std::optional<UserDetailDTO> UserService::getUserDetail(int64_t userId){
     dto.createdAt = user->createdAt;
     dto.role = user->role;
     dto.id = user->id;
-    if (!user->avatarKey.empty()) dto.avatarUrl = "files/" + user->avatarKey;
+    if (!user->avatarKey.empty()) dto.avatarUrl = "/files/" + user->avatarKey;
     return dto;
 }
 
@@ -103,4 +105,44 @@ bool UserService::modifyBio(int64_t userId, const std::string& newBio){
         LOG_ERROR << "修改用户简介异常回滚: userId=" << userId << ", error=" << e.what();
         throw;
     }
+}
+
+std::string UserService::updateAvatar(int64_t userId, const std::string& imageData, const MinioConfig& minioConfig) {
+    LOG_INFO << "更新用户头像请求: userId=" << userId;
+    auto user = db_.users().findById(userId);
+    if (!user.has_value() || user->id <= 0) throw std::runtime_error("用户不存在或已注销");
+    if (imageData.empty()) throw std::invalid_argument("图片内容为空");
+    if (imageData.size() > campuswall::image::kMaxImageBytes) {
+        throw std::invalid_argument("单张图片不能超过 5MB");
+    }
+    const std::string mimeType = campuswall::image::detectImageMime(imageData);
+    if (mimeType.empty()) throw std::invalid_argument("仅支持 JPG、PNG、GIF、WebP 图片");
+    const std::string extension = campuswall::image::extensionForMime(mimeType);
+    const std::string storageKey = campuswall::image::makeStorageKey(extension);
+
+    campuswall::MinioClient client(minioConfig);
+    std::string uploadError;
+    if (!client.uploadObject(storageKey, mimeType, imageData, uploadError)) {
+        LOG_ERROR << "Avatar upload failed: userId=" << userId << ", error=" << uploadError;
+        if (uploadError.find("未配置") != std::string::npos) {
+            throw std::runtime_error("图片存储服务尚未配置");
+        }
+        throw std::runtime_error("头像上传失败，请稍后重试");
+    }
+
+    const std::string oldKey = user->avatarKey;
+    if (!db_.users().updateAvatar(userId, storageKey)) {
+        std::string cleanupError;
+        client.deleteObject(storageKey, cleanupError);
+        throw std::runtime_error("头像保存失败，请稍后重试");
+    }
+
+    if (!oldKey.empty() && oldKey != storageKey) {
+        std::string cleanupError;
+        if (!client.deleteObject(oldKey, cleanupError)) {
+            LOG_WARN << "Old avatar cleanup failed: userId=" << userId << ", error=" << cleanupError;
+        }
+    }
+    LOG_INFO << "用户头像更新成功: userId=" << userId;
+    return "/files/" + storageKey;
 }

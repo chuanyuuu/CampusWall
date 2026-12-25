@@ -1,10 +1,14 @@
 # CampusWall · 南浔高级中学校园墙
 
+> 逐文件技术实现文档：[docs/TECHNICAL_IMPLEMENTATION.md](docs/TECHNICAL_IMPLEMENTATION.md)
+
 一个面向校园的轻量社区：可以浏览帖子、逛版块、发帖、评论、点赞、收藏，也可以查看同学主页和修改自己的账号资料。
 
 - **后端**：C++20 + Drogon + SQLite3 + cpp-jwt + OpenSSL
+- **邮件**：腾讯云 SES C++ SDK（`MailSender`，模板邮件）
 - **前端**：原生 JavaScript + Vue 3（ESM 浏览器版本，免打包）+ Hash 路由
-- **部署形态**：单个 Drogon 进程同时提供 `/api/*` JSON 接口和 `www/` 静态前端
+- **存储与部署**：MinIO（S3 兼容对象存储，图片上传）+ nginx（反向代理 /files/ 与 WebSocket）
+- **部署形态**：nginx 对外监听 8080；Drogon 在本机 8081 提供 `/api/*` JSON 接口和 `www/` 静态前端
 
 ---
 
@@ -81,7 +85,7 @@
 | 数据库入口 | `src/db/` | `IDatabase` 聚合各 Repository；`DatabaseFactory` 负责迁移与创建 SQLite 实例 |
 | 认证 | `src/auth/` | 密码加盐哈希（`PasswordHash`）、JWT 签发与校验（`JwtUtil`） |
 | 过滤器 | `src/filters/AuthFilter.*` | 公开/私有路由判定、Bearer Token 校验、注入 `userId`/`role` |
-| 公共工具 | `src/common/` | `Config`、`Response`、`Logger`、`Time` |
+| 公共工具 | `src/common/` | `Config`、`Response`、`Logger`、`Time`、`MailSender`（腾讯云 SES 模板邮件） |
 
 ### 1.3 关键设计
 
@@ -102,7 +106,9 @@
 - 作者或管理员删除帖子
 - 管理员作者金色“管理员”角标（匿名管理员帖子不显示）
 - 用户主页：查看他人的发布（不含匿名帖）、点赞、收藏
-- 账号设置：修改用户名、个人简介、密码（暂未提供头像修改）
+- 注册邮箱验证码：发送按钮 + 60 秒倒计时（当前由配置临时关闭；登录仍使用图形验证码）
+- 发帖图片上传：选择图片上传到 MinIO，带预览/上传中/失败状态，发帖后展示附件图
+- 账号设置：上传/更换头像、修改用户名、个人简介、密码；头像在顶部栏、个人主页、帖子和评论中显示
 - 响应式布局、登录/注册、验证码、无限滚动等
 
 ---
@@ -114,17 +120,20 @@ CampusWall/
 ├── CMakeLists.txt
 ├── README.md
 ├── config/
-│   └── config.json                 # Drogon、JWT、SQLite、MinIO 配置
+│   └── config.json                 # Drogon、JWT、SQLite、MinIO、Tencent SES 配置
 ├── sql/sqlite/
 │   ├── 001_init.sql                # 基础表结构
 │   ├── 002_index.sql               # 索引
 │   ├── 003_seed_forums.sql         # 预置版块
 │   ├── 004_seed_guest_user.sql     # 系统游客账号（id=0）
-│   └── 005_add_user_bio.sql        # users.bio 迁移
+│   ├── 005_add_user_bio.sql        # users.bio 迁移
+│   ├── 006_messages_notifications.sql
+│   ├── 007_follows.sql
+│   └── 008_email_verification_codes.sql # 注册邮箱验证码
 ├── src/
 │   ├── main.cpp
 │   ├── auth/                       # JwtUtil、PasswordHash
-│   ├── common/                     # Config、Response、Logger、Time
+│   ├── common/                     # Config、Response、Logger、Time、MailSender、MinioClient
 │   ├── controllers/
 │   │   ├── AuthController.*
 │   │   ├── ForumController.*
@@ -159,8 +168,9 @@ CampusWall/
 │           ├── services/           # auth、forums、threads、user
 │           ├── pages/              # ForumHome、ForumDetail、ThreadDetail、ThreadCreate、SearchPage、MyActivity、UserProfile、AuthPage、NotFound
 │           └── components/         # TopBar、SideBar、RightSidebar、ThreadCard、InfiniteScroll、弹窗、账号设置等
+├── deploy/                         # nginx 站点配置、MinIO systemd/env 模板与部署说明
 ├── build/                          # CMake 构建目录（生成物）
-└── uploads/                        # 附件静态目录（预留）
+└── uploads/                        # 旧附件静态目录（图片现存储于 MinIO）
 ```
 
 ---
@@ -174,6 +184,8 @@ CampusWall/
 - [Drogon](https://github.com/drogonframework/drogon) C++ Web 框架
 - JsonCpp、SQLite3、OpenSSL
 - `cpp-jwt`（CMake 包名 `cpp-jwt`，目标 `cpp-jwt::cpp-jwt`）
+- 腾讯云 SES C++ SDK：`tencentcloud-sdk-cpp-core`、`tencentcloud-sdk-cpp-ses` 两个共享库及对应头文件（默认安装前缀 `/usr/local`，可用 CMake 缓存变量 `SDK_ROOT` 覆盖）
+- MinIO Community（本机已安装 `minio-campuswall.service`，API `127.0.0.1:9000`）与 nginx（本机已安装，站点监听 8080）
 - 浏览器访问前端即可；前端**不需要** Node 构建。Node.js 仅用于可选的 `node --check` 语法检查
 
 ### 3.2 构建与运行
@@ -187,17 +199,20 @@ cmake -S . -B build
 # 编译并同步 sql/、config/、www/ 到 build/
 cmake --build build -j 4
 
-cd build
-./campuswall
+# 启动/重启 MinIO + nginx + 后端（WSL systemd；配置见 deploy/README.md）
+sudo systemctl start minio-campuswall nginx campuswall
+sudo systemctl restart campuswall   # 重新编译后重启后端
 ```
 
 启动后：
 
-- 站点首页：<http://127.0.0.1:8080/>
-- API 基地址：`http://127.0.0.1:8080/api`
-- 默认监听地址和端口来自 `config/config.json` 的 `listeners`
+- 站点首页：<http://localhost:8080/>（nginx 对外入口）
+- API 基地址：`http://localhost:8080/api`
+- 详细部署配置见 [deploy/README.md](deploy/README.md)（MinIO 二进制、systemd、nginx 站点配置）
+- `config/config.json` 的 `listeners` 现在为 `127.0.0.1:8081`；nginx 负责把 8080 的 `/api/*`、`/ws`、`/files/` 和静态前端转发到正确服务
+- 后端已配置为 systemd 服务 `campuswall.service`（工作目录为项目根目录，使用根目录的 `config/config.json`、`campus.db`、`www/`），异常退出会自动重启；查看日志用 `sudo journalctl -u campuswall -n 100 --no-pager`
 
-> **注意**：程序按当前工作目录读取 `config/config.json`、执行 `sql/sqlite/*.sql`、提供 `www/` 静态文件。`CMakeLists.txt` 中的 `copy_sql_assets`、`copy_config_assets`、`copy_www_assets` 会在每次构建时把源目录复制到 `build/`。因此推荐从 `build/` 目录运行；如果直接修改了 `config/config.json` 或前端文件，重新执行 `cmake --build build` 后再重启，或直接在项目根目录用对应目录结构启动。
+> **注意**：程序按当前工作目录读取 `config/config.json`、执行 `sql/sqlite/*.sql`、提供 `www/` 静态文件。当前 systemd 服务使用项目根目录作为工作目录；不要再手动从 `build/` 运行第二个实例（会争用 8081 端口并使用另一份数据库）。修改源码或 `config/config.json` 后执行 `cmake --build build`，然后 `sudo systemctl restart campuswall`；只修改 `www/` 时刷新浏览器即可（当前服务直接提供根目录 `www/`）。
 
 ### 3.3 首次体验建议
 
@@ -220,7 +235,7 @@ UPDATE users SET role = 2 WHERE username = '你的用户名';
 ```json
 {
   "listeners": [
-    { "address": "0.0.0.0", "port": 8080, "https": false }
+    { "address": "127.0.0.1", "port": 8081, "https": false }
   ],
   "app": {
     "number_of_threads": 4,
@@ -236,13 +251,24 @@ UPDATE users SET role = 2 WHERE username = '你的用户名';
       "secret": "请替换为足够长的随机密钥",
       "issuer": "campus-wall"
     },
+    "auth": {
+      "requireEmailCode": false
+    },
     "minio": {
       "endpoint": "127.0.0.1:9000",
       "access_key": "...",
       "secret_key": "...",
       "bucket": "campus-wall",
       "use_https": false,
-      "base_url": "http://127.0.0.1/files/"
+      "base_url": "/files/"
+    },
+    "tencentsdk": {
+      "secretId": "",
+      "secretKey": "",
+      "region": "ap-hongkong",
+      "fromEmail": "",
+      "replyTo": "",
+      "defaultTemplateId": 0
     }
   }
 }
@@ -250,7 +276,7 @@ UPDATE users SET role = 2 WHERE username = '你的用户名';
 
 | 配置项 | 说明 |
 |---|---|
-| `listeners` | Drogon 监听配置；默认 `0.0.0.0:8080` |
+| `listeners` | Drogon 监听配置；当前为 `127.0.0.1:8081`，公网/浏览器入口由 nginx 的 `8080` 提供（见 deploy/README.md） |
 | `app.document_root` | 静态站点目录，默认 `./www` |
 | `app.home_page` | 默认首页文件 `index.html` |
 | `app.number_of_threads` | Drogon 工作线程数 |
@@ -259,9 +285,115 @@ UPDATE users SET role = 2 WHERE username = '你的用户名';
 | `custom_config.db.backend` | 可选，默认/当前仅支持 `sqlite` |
 | `custom_config.jwt.secret` | JWT HS256 签名密钥；不能为空，也不能保持占位值，否则启动失败 |
 | `custom_config.jwt.issuer` | JWT issuer，默认 `campus-wall` |
-| `custom_config.minio.*` | 目前只读取并使用 `base_url` 拼接封面 URL；MinIO 上传接口尚未提供 |
+| `custom_config.auth.requireEmailCode` | 注册是否必须填写邮箱验证码；默认 `true`，**当前为 `false`（邮箱验证码已关闭）**。关闭时注册页不显示验证码输入框/发送按钮，注册无需 `code`，`send-code` 返回 400「邮箱验证码功能已关闭」。改为 `true` 并重启即可恢复完整验证码流程 |
+| `custom_config.minio.*` | MinIO 对象存储配置：`endpoint`、`access_key`、`secret_key`、`bucket`、`use_https`、`base_url`。`base_url` 当前为 `/files/`，用于拼接图片 URL，由 nginx 反代到 MinIO bucket；后端启动时自动确保 bucket 存在并配置公开只读策略 |
+| `custom_config.tencentsdk.secretId` / `secretKey` | 腾讯云 API 密钥；两者任一为空时 MailSender 处于未初始化状态（不阻断服务启动） |
+| `custom_config.tencentsdk.region` | 腾讯云 SES 地域，默认 `ap-hongkong` |
+| `custom_config.tencentsdk.fromEmail` | 发件邮箱（需在腾讯云 SES 验证），如 `noreply@example.com` 或 `别名 <noreply@example.com>` |
+| `custom_config.tencentsdk.replyTo` | 可选回复邮箱；为空时使用 `fromEmail` |
+| `custom_config.tencentsdk.defaultTemplateId` | 默认 SES 模板 ID（数字或数字字符串）；`0` 表示未配置，调用时需显式传 `templateId`。注册邮箱验证码使用该默认模板，模板需包含 `{{code}}`、`{{minutes}}` 变量 |
 
-> 生产/公网部署请更换 `jwt.secret` 和 MinIO 密钥，不要把真实密钥提交到公开仓库。
+> 邮件配置 **必须放在 `custom_config.tencentsdk` 下**（`Config.cpp` 读取的是 `custom_config`）。不要放在 JSON 顶层；生产/公网部署请更换 `jwt.secret`、MinIO 密钥与腾讯云密钥，不要把真实密钥提交到公开仓库。
+
+### 4.1 MailSender（腾讯云 SES 模板邮件）
+
+`src/common/MailSender.h/.cpp` 提供一个线程安全的进程级单例，用于发送腾讯云 SES 模板邮件。
+
+**启动初始化**（`src/main.cpp` 已接入）：
+
+- 读取 `custom_config.tencentsdk` 生成 `campuswall::MailConfig`；
+- 当 `secretId` 与 `secretKey` 都非空时调用 `MailSender::instance().init(...)`，构造 SES 客户端；
+- 凭据为空时只打印 `MailSender disabled` 警告，站点照常运行；后续调用 `sendTemplate` 会返回 `NotInitialized`；
+- 若凭据已填但 `fromEmail` 或 `defaultTemplateId` 为空，会打印提示；仍可通过调用参数显式传 `templateId` 发信。
+
+**C++ 使用示例**：
+
+```cpp
+#include "common/MailSender.h"
+
+using namespace campuswall;
+
+MailConfig cfg;
+cfg.secretId = "你的 SecretId";
+cfg.secretKey = "你的 SecretKey";
+cfg.region = "ap-hongkong";
+cfg.fromEmail = "noreply@example.com";      // 需在腾讯云 SES 验证过的发件地址
+cfg.replyTo = "support@example.com";         // 可留空，默认使用 fromEmail
+cfg.defaultTemplateId = 123456;              // 或调用时单独传 templateId
+MailSender::instance().init(cfg);
+
+// 模板变量会序列化为 JSON 对象字符串传给 SES：{"code":"123456","minutes":"5"}
+MailResult result = MailSender::instance().sendTemplate(
+    {"student@example.com"},
+    {{"code", "123456"}, {"minutes", "5"}},
+    "【校园墙】邮箱验证码",
+    0);                                      // 0 表示使用 defaultTemplateId
+
+if (!result.success) {
+    // errorCode 为本地校验错误码，或腾讯云 SDK 返回的错误码
+    // errorMessage / requestId 可用于日志与排障
+} else {
+    // result.messageId 为 SES 返回的消息 ID
+}
+
+// 异步发送：回调在工作线程中执行，注意不要捕获已失效的局部变量
+MailSender::instance().sendTemplateAsync(
+    {"student@example.com"},
+    {{"code", "123456"}},
+    "【校园墙】邮箱验证码",
+    [](const MailResult& r) { /* 记录结果或更新发送状态 */ },
+    0);
+```
+
+**`sendTemplate` 行为约定**：
+
+| 项目 | 说明 |
+|---|---|
+| 返回值 | 永不抛异常；同步返回 `MailResult{success, messageId, errorCode, errorMessage, requestId}` |
+| 收件人 | 自动去除首尾空白并忽略空白项；至少 1 个，最多 50 个（SES 限制） |
+| 模板数据 | `std::map<string,string>` 自动转成 SES 需要的 JSON 字符串；模板中用 `{{key}}` 引用 |
+| 模板 ID | 参数为 `0` 时使用 `MailConfig::defaultTemplateId`；两者都为 0 返回 `InvalidArgument` |
+| 必填校验 | 已初始化、`fromEmail` 非空、模板 ID 非 0、主题非空、至少一个有效收件人 |
+| 本地错误码 | `NotInitialized`、`InvalidArgument`、`SerializationError`、`Exception`、`UnknownException`、`ThreadStartFailed` |
+| 远端错误 | `errorCode`/`errorMessage`/`requestId` 原样来自腾讯云 SDK（如签名失败、模板不存在、发件域未验证等） |
+| 日志 | 只记录收件人数、模板 ID、messageId/错误码，不记录模板变量内容（避免验证码泄露） |
+| 并发 | `init()` 可在运行时重新初始化；发送时会在锁内复制客户端与配置，网络调用不持锁 |
+| 异步 | `sendTemplateAsync` 使用分离线程执行发送；线程无法启动时回调 `ThreadStartFailed`，回调自身抛出的异常会被记录而不会扩散 |
+
+> `MailSender` 启动时初始化，并由注册验证码接口 `POST /api/auth/send-code` 同步调用；其他业务（如通知邮件）尚未自动调用它。
+
+### 4.2 注册邮箱验证码
+
+> **当前状态：邮箱验证码已关闭。** `custom_config.auth.requireEmailCode=false`；注册页只保留账户名、密码、确认密码、邮箱，用户注册不再需要填写邮箱验证码。前端通过公开接口 `GET /api/auth/config` 获取开关，返回 `{"requireEmailCode": false}`；此时调用 `POST /api/auth/send-code` 会得到 400「邮箱验证码功能已关闭」。若将来重新设为 `true` 并重启后端，下面的完整流程会恢复。
+
+开启时注册流程必须先获取邮箱验证码：
+
+1. 前端注册页填写邮箱后点击「发送验证码」，调用 `POST /api/auth/send-code`（请求体 `{"email":"..."}`）。请求成功后按钮禁用并显示 60 秒倒计时（`60s 后重发` → … → 可再次发送）。
+2. 后端校验邮箱格式和是否已注册，生成 6 位随机验证码，只保存 SHA-256 哈希到 `email_verification_codes` 表，再同步调用 `MailSender::instance().sendTemplate()` 发信。
+3. 验证码 5 分钟有效、最多允许输错 5 次、注册成功后立即失效；同一邮箱两次发送至少间隔 60 秒（后端也会返回 HTTP 429 和 `retryAfter`，不能只靠前端禁用绕过）。
+4. 开启时 `POST /api/auth/register` 必须额外提交 `code`（6 位邮箱验证码）；缺失、错误、过期、次数过多都会返回 400。关闭时无需 `code`，后端会跳过验证码校验。
+
+**腾讯云 SES 配置要求**：`custom_config.tencentsdk` 必须填写真实的 `secretId`、`secretKey`、已验证的 `fromEmail` 与 `defaultTemplateId`。注册邮件调用 `sendTemplate` 时传入：
+
+- 模板变量：`code`（6 位数字）、`minutes`（`5`），模板中应使用 `{{code}}`、`{{minutes}}` 占位符；
+- 主题：`【南浔高级中学校园墙】注册验证码`（由后端代码传入）；
+- 模板 ID：使用 `defaultTemplateId`（调用时传 0）。
+
+未配置 SES 或发送失败时，`send-code` 返回 `503`，前端在邮箱验证码字段下显示提示（不会写入验证码记录）。发送成功后若重复请求，返回 `429` 及 `retryAfter`。当前环境 `tencentsdk` 凭据为空，并且已通过 `requireEmailCode=false` 临时关闭邮箱验证码，因此现在不会发送验证码邮件；需要恢复时先填入真实 SES 配置，再把 `requireEmailCode` 改为 `true` 并重启后端。
+
+### 4.3 MinIO 图片上传与 nginx
+
+当前环境已经安装并配置 MinIO Community 与 nginx，详细安装记录、systemd 服务和配置模板见 [deploy/README.md](deploy/README.md)。
+
+- MinIO API `127.0.0.1:9000`，bucket `campus-wall`，数据目录 `/var/lib/minio/campus-wall`，systemd 服务 `minio-campuswall.service`。
+- nginx 对外监听 `0.0.0.0:8080`，Drogon 改为只监听 `127.0.0.1:8081`；`/api/*`、`/ws` 和静态前端反代到 Drogon，`/files/<key>` 反代到 MinIO bucket（只读公开）。Drogon 自身也提供 `GET /files/<年>/<月>/<文件>` 的只读 MinIO 转发，因此直接访问 `http://127.0.0.1:8081` 时附件图片也能显示（正常入口仍推荐 `http://localhost:8080`）。
+- 上传接口需要登录：`POST /api/attachments/upload?filename=文件名`，请求体是图片二进制，`Content-Type: image/jpeg|png|gif|webp`。返回 `{ attachmentId, url, mime, size, filename }`。
+- 前端发帖页选择图片后立即上传并显示缩略图；发帖时把上传成功的 `attachmentId` 数组放进 `attachmentIds`；帖子详情通过 `/files/...` 显示图片，帖子列表的 `coverUrl` 使用首张图片。
+- 个人头像同样存入该 MinIO bucket：`POST /api/user/avatar` 更新 `users.avatar_key`，前端账号设置上传后会在顶部栏、侧栏、个人主页、帖子与评论中显示。
+- 单张图片上限 5MB，发帖页最多 4 张（后端附件绑定上限 9 个）；后端按文件头校验真实图片格式，文件名只作展示用途，存储键是随机生成的。
+- 后端启动时会自动检查/创建 bucket 并设置公开只读策略；如果 MinIO 尚未启动，日志会提示 `MinIO storage not ready`，服务仍可运行但上传会失败。
+
+配置：`custom_config.minio.endpoint=127.0.0.1:9000`、`access_key/secret_key`、`bucket=campus-wall`、`base_url=/files/`。`/files/` 是相对路径；推荐通过 nginx 的 `http://localhost:8080` 访问，直接访问 `http://127.0.0.1:8081` 时 Drogon 也提供同路径的只读文件转发。
 
 ---
 
@@ -277,11 +409,14 @@ sql/sqlite/002_index.sql
 sql/sqlite/003_seed_forums.sql
 sql/sqlite/004_seed_guest_user.sql
 sql/sqlite/005_add_user_bio.sql
+sql/sqlite/006_messages_notifications.sql
+sql/sqlite/007_follows.sql
+sql/sqlite/008_email_verification_codes.sql
 ```
 
-已执行的文件记录在 `schema_migrations(version, applied_at)` 中，不会重复执行。服务启动时会自动对旧数据库补齐 005，为 `users` 添加 `bio` 列。
+已执行的文件记录在 `schema_migrations(version, applied_at)` 中，不会重复执行。服务启动时会自动对旧数据库补齐未执行的迁移（例如 005 的 `users.bio`、007 的关注表、008 的邮箱验证码表）。
 
-> 新增结构变更时请新建 `006_*.sql` 并追加到 `kMigrationFiles`，不要修改已经执行过的迁移内容。
+> 新增结构变更时请新建 `009_*.sql` 并追加到 `kMigrationFiles`，不要修改已经执行过的迁移内容。
 
 ### 5.2 表结构概览
 
@@ -295,13 +430,14 @@ sql/sqlite/005_add_user_bio.sql
 | `favorites` | 收藏（仅帖子） | `user_id`；`thread_id`；唯一约束 `(user_id, thread_id)` |
 | `attachments` | 附件元数据（文件本体在对象存储） | `user_id`；`thread_id`/`reply_id`；`storage_key`；`mime_type`；`file_size`；`status`；`is_deleted` |
 | `refresh_tokens` | 刷新令牌（SHA-256 哈希） | `user_id`（唯一，单用户单条活动记录）；`token_hash` 唯一；`expires_at`；`revoked` |
+| `email_verification_codes` | 注册邮箱验证码（迁移 008） | `email`、`purpose`（唯一组合）；`code_hash`（SHA-256）；`attempts`；`expires_at`；`used`；`created_at` |
 | `reports` | 举报（预留） | `reporter_id`；`target_type`；`target_id`；`reason`；`status`；`handled_by` |
 
 - 时间字段均为 Unix 秒级时间戳（整数），接口原样返回。
 - 角色：`0` 普通用户、`1` 版主、`2` 管理员。
 - 系统保留游客账号：`id = 0`、`username = '__guest__'`，用于满足游客帖子的外键，不能登录。
 - 预置版块：`校园动态`（sort 10）、`浔高瓦友墙`（20）、`浔高GO友墙`（30）、`公告区`（sort 0，`post_role_min = 2`，仅管理员可发帖）。
-- `reports` 表、`attachments` 上传以及回复删除目前**没有对外接口**；帖子详情会返回已存在附件的元数据。
+- `reports` 表与回复删除目前没有对外接口；`attachments` 上传接口已提供（见 9.4 的附件图片上传），帖子详情会返回已绑定附件的元数据与 URL。
 
 ---
 
@@ -479,13 +615,13 @@ ADMIN_ACCESS="<管理员账号的 accessToken>"
 }
 ```
 
-邮箱不会通过公开用户资料返回；`avatarUrl` 目前通常为空字符串（暂未提供头像修改接口）。
+邮箱不会通过公开用户资料返回；`avatarUrl` 为空表示未设置头像，上传后返回 `/files/<key>`。
 
 ---
 
 ## 8. 接口总览
 
-共 **27** 个已注册接口：
+以下为认证、用户、版块、帖子核心接口（新增的私信/通知等接口不在本表）：
 
 | # | 方法 | 路径 | 权限 | 说明 |
 |---|---|---|---|---|
@@ -516,6 +652,9 @@ ADMIN_ACCESS="<管理员账号的 accessToken>"
 | 25 | GET | `/api/users/{id}/threads` | 公开 | 用户公开的发布（不含匿名帖） |
 | 26 | GET | `/api/users/{id}/likes` | 公开 | 用户点赞过的帖子 |
 | 27 | GET | `/api/users/{id}/favorites` | 公开 | 用户收藏的帖子 |
+| 28 | POST | `/api/auth/send-code` | 公开 | 发送注册邮箱验证码（调用 MailSender） |
+| 29 | POST | `/api/attachments/upload` | 登录 | 上传图片到 MinIO，返回附件 ID 与 URL |
+| 30 | POST | `/api/user/avatar` | 登录 | 上传/更换个人头像（存入 MinIO，同步全站头像） |
 
 ---
 
@@ -536,12 +675,13 @@ Content-Type: application/json
 |---|---|---|---|
 | `username` | string | 是 | 3–20 个字符（按 Unicode 字符计）；唯一 |
 | `password` | string | 是 | 至少 6 位 |
-| `email` | string | 是 | 非空且未被绑定；同一邮箱只能注册一次 |
+| `email` | string | 是 | 非空、格式正确且未被绑定；同一邮箱只能注册一次 |
+| `code` | string | 是 | 通过 `/api/auth/send-code` 获取的 6 位邮箱验证码；5 分钟内有效，最多尝试 5 次，使用后失效 |
 
 ```bash
 curl -s -X POST "$BASE/api/auth/register" \
   -H 'Content-Type: application/json' \
-  -d '{"username":"xiaoming","password":"secret123","email":"xiaoming@example.com"}'
+  -d '{"username":"xiaoming","password":"secret123","email":"xiaoming@example.com","code":"123456"}'
 ```
 
 成功：`201 Created`
@@ -553,7 +693,36 @@ curl -s -X POST "$BASE/api/auth/register" \
 }
 ```
 
-常见错误（400）：`JSON格式错误`、`用户名长度需在 3-20 个字符之间`、`密码长度至少为 6 位`、`邮箱地址不能为空`、`该邮箱已被绑定`、`用户名已被注册`。
+常见错误（400）：`JSON格式错误`、`用户名长度需在 3-20 个字符之间`、`密码长度至少为 6 位`、`邮箱地址不能为空`、`邮箱格式不正确`、`该邮箱已被绑定`、`用户名已被注册`、`请输入邮箱验证码`、`请先获取邮箱验证码`、`邮箱验证码错误`、`邮箱验证码已过期，请重新获取`、`验证码错误次数过多，请重新获取`。
+
+---
+
+#### 发送注册邮箱验证码
+
+```http
+POST /api/auth/send-code
+Content-Type: application/json
+```
+
+请求体：`{ "email": "xiaoming@example.com" }`
+
+成功：`200 OK`
+
+```json
+{
+  "message": "验证码已发送，请查收邮箱",
+  "expiresIn": 300,
+  "retryAfter": 60
+}
+```
+
+错误：
+
+- `400`：`邮箱格式不正确`、`该邮箱已被注册`；
+- `429`：`验证码发送过于频繁，请 N 秒后再试`，响应含 `retryAfter`（秒）；
+- `503`：`邮件服务尚未配置，暂时无法发送验证码，请联系管理员` 或 `验证码邮件发送失败，请稍后重试`。
+
+后端规则：验证码 6 位数字，5 分钟内有效，最多尝试 5 次，注册成功后立即失效，同一邮箱 60 秒内不可重复发送。发送失败会移除验证码记录。服务端调用 `MailSender` 的同步模板发送，模板变量为 `code` 与 `minutes`。
 
 ---
 
@@ -738,6 +907,34 @@ curl -s -X POST "$BASE/api/user/modify/bio" \
 - 最多 200 个字符（按 Unicode 字符计）：`个人简介不能超过200字`；
 - 不能与原简介完全相同：`原简介和新简介不能相同`；
 - 可传空字符串来清空简介。
+
+---
+
+#### 上传/更换个人头像
+
+```http
+POST /api/user/avatar?filename=avatar.jpg
+Authorization: Bearer <accessToken>
+Content-Type: image/jpeg
+<图片二进制>
+```
+
+> 别名：`POST /api/user/modify/avatar` 同样可用。
+
+- 仅接受 JPG/PNG/GIF/WebP，按文件头判断；单张 ≤ 5MB；保存到 MinIO（与帖子附件同一 bucket），更新 `users.avatar_key`，并清理旧头像对象。
+- 成功：`200 OK`
+
+```json
+{
+  "message": "头像上传成功",
+  "avatarUrl": "/files/2026/12/xxxx.jpg"
+}
+```
+
+- 失败：`400`（空文件/不支持的格式/超过 5MB）；`401`（未登录）；`502`（MinIO 不可用/上传失败）。
+- `GET /api/user/{id}` 和 `GET /api/users/{id}` 的 `avatarUrl` 返回当前头像地址。
+- 帖子列表、帖子详情和评论接口新增 `authorAvatarUrl` 字段，返回非匿名作者的头像地址；匿名帖子/评论的 `authorAvatarUrl` 为空，不泄露真实头像。
+- 前端账号设置页新增「个人头像」卡片：选择图片后上传，立即同步顶部栏、侧栏、个人主页、帖子卡片、帖子详情和评论中的头像。
 
 ---
 
@@ -980,9 +1177,27 @@ curl -s "$BASE/api/threads/12" -H "Authorization: Bearer $ACCESS"
 字段补充：
 
 - `canDelete`：当前访问者若为作者本人或管理员（role ≥ 2）则为 `true`，否则 `false`；游客查看恒为 `false`；
-- `attachments`：已绑定的附件元数据（没有则为空数组）；URL 为接口拼好的地址，文件本体目前没有上传接口；
+- `attachments`：已绑定附件元数据（没有则为空数组）；`url` 由 `custom_config.minio.base_url` 拼接（当前为 `/files/`），通过 nginx 读取 MinIO；上传接口见 9.4 的附件图片上传；列表 `coverUrl` 使用首张图片附件；
 - 匿名帖：`authorId = 0`、`authorName = "匿名同学"`（作者本人查看时为 `"我（匿名发布）"`）、`isAnonymous = true`、`isAdminAuthor = false`；
 - 帖子不存在、已删除或内容不可用：`404`，`{"code":404,"message":"帖子不存在或已被删除"}`。
+
+---
+
+#### 附件图片上传
+
+```http
+POST /api/attachments/upload?filename=photo.png
+Authorization: Bearer <accessToken>
+Content-Type: image/png
+<图片二进制>
+```
+
+- 需要登录；仅接受 JPG、PNG、GIF、WebP（后端按文件头判断，不信任扩展名）。
+- 单张最大 5MB；文件存入 MinIO bucket `campus-wall`，`attachments` 表记录元数据并置为就绪（status=1）。
+- 成功：`201 Created`，响应 `{ "attachmentId": 12, "url": "/files/2026/12/xxxx.png", "mime": "image/png", "size": 12345, "filename": "photo.png" }`。
+- 失败：`400`（空文件、不支持的图片格式、超过 5MB）；`401`（未登录）；`502`（MinIO 未配置/不可用，响应 `{code,message}`）。
+- 上传成功后把 `attachmentId` 放进发帖请求的 `attachmentIds`；附件只能绑定一次，且只能由上传者绑定；每次发帖最多 9 个附件（前端上传按钮最多选 4 张，单张 5MB）。
+- 前端发帖页的「上传图片」按钮会立即上传并显示预览状态，上传中/失败时不能发帖。
 
 ---
 
@@ -1332,7 +1547,7 @@ curl -s "$BASE/api/users/1/favorites?limit=20"
 | `#/me?tab=posts` | `MyActivity` | 我的帖子 |
 | `#/me?tab=likes` | `MyActivity` | 我的点赞 |
 | `#/me?tab=favorites` | `MyActivity` | 我的收藏 |
-| `#/me?tab=settings` | `MyActivity` → `AccountSettings` | 账号设置：用户名、简介、密码（无头像修改） |
+| `#/me?tab=settings` | `MyActivity` → `AccountSettings` | 账号设置：头像上传、用户名、简介、密码 |
 | `#/user/{id}?tab=posts\|likes\|favorites` | `UserProfile` | 公开用户主页（资料、发布、点赞、收藏） |
 | `#/auth` | `AuthPage` | 登录/注册、验证码；`?mode=register` 直接注册；`?redirect=...` 登录后回跳 |
 | 其他 | `NotFound` | 404 |
@@ -1383,8 +1598,6 @@ curl -s "$BASE/api/users/1/favorites?limit=20"
 
 ### 11.4 当前未提供的接口 / 能力
 
-- 用户头像上传/更换（`users.avatar_key` 字段存在，但暂无修改接口；前端账号设置按要求暂未提供头像修改）；
-- 附件上传（`attachments` 表和详情返回已存在附件的元数据/URL，但没有上传路由）；
 - 删除/修改评论；
 - 举报处理接口（`reports` 仅为表结构预留）；
 - 管理员编辑版块其他属性（目前只有创建和删除版块）。
@@ -1404,10 +1617,15 @@ curl -s "$BASE/api/users/1/favorites?limit=20"
 ```bash
 BASE="http://127.0.0.1:8080"
 
-# 1. 注册（返回 accessToken / refreshToken）
+# 1. 先请求注册邮箱验证码（需要腾讯云 SES 已配置；从邮箱取得 6 位验证码）
+curl -s -X POST "$BASE/api/auth/send-code" \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"alice@example.com"}'
+
+# 2. 注册（把 <EMAIL_CODE> 换成邮件中的验证码，返回 accessToken / refreshToken）
 curl -s -X POST "$BASE/api/auth/register" \
   -H 'Content-Type: application/json' \
-  -d '{"username":"alice","password":"secret123","email":"alice@example.com"}'
+  -d '{"username":"alice","password":"secret123","email":"alice@example.com","code":"<EMAIL_CODE>"}'
 
 # 2. 登录（把 <ACCESS> 换成返回的 accessToken）
 curl -s -X POST "$BASE/api/auth/login" \

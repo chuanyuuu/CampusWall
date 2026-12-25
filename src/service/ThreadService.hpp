@@ -13,6 +13,7 @@ struct ThreadItemDTO {
     int64_t forumId = 0;
     int64_t authorId;        
     std::string authorName; 
+    std::string authorAvatarUrl;
     std::string title;
     std::string contentPreview;
     bool isAnonymous;
@@ -30,6 +31,7 @@ struct ThreadDetailDTO {
     int64_t forumId = 0;
     int64_t authorId;
     std::string authorName;
+    std::string authorAvatarUrl;
     std::string title;
     std::string content;    
     bool isAnonymous;
@@ -49,6 +51,7 @@ struct ReplyItemDTO {
     int64_t id = 0;
     int64_t userId = 0;
     std::string authorName;
+    std::string authorAvatarUrl;
     bool isAnonymous = false;
     std::optional<int64_t> parentReplyId;
     std::string content;
