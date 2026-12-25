@@ -11,7 +11,7 @@
 #include <cctype>
 
 
-void UserController::getUserDetail(const drogon::HttpRequestPtr &req, Callback &&callback, int64_t userId){
+void UserController::getUserDetail(const drogon::HttpRequestPtr&, Callback &&callback, int64_t userId){
     try {
         UserService svc(db_);
         auto item = svc.getUserDetail(userId);
