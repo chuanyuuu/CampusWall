@@ -1,0 +1,43 @@
+{
+  "listeners": [
+    {
+      "address": "127.0.0.1",
+      "port": 8081,
+      "https": false
+    }
+  ],
+  "app": {
+    "number_of_threads": 4,
+    "client_max_body_size": "20M",
+    "document_root": "./www",
+    "home_page": "index.html"
+  },
+  "custom_config": {
+    "db": {
+      "sqlite_path": "campus.db"
+    },
+    "jwt": {
+      "secret": "CHANGE_ME_TO_A_STRONG_RANDOM_STRING",
+      "issuer": "campus-wall"
+    },
+    "minio": {
+      "endpoint": "127.0.0.1:9000",
+      "access_key": "",
+      "secret_key": "",
+      "bucket": "campus-wall",
+      "use_https": false,
+      "base_url": "/files/"
+    },
+    "tencentsdk": {
+      "secretId": "",
+      "secretKey": "",
+      "region": "ap-hongkong",
+      "fromEmail": "",
+      "replyTo": "",
+      "defaultTemplateId": 0
+    },
+    "auth": {
+      "requireEmailCode": false
+    }
+  }
+}

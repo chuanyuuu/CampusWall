@@ -239,7 +239,7 @@ CampusWall/
 | `IThreadRepository.hpp` | 列表/按用户/按点赞/按收藏/搜索/创建/软删除/计数增量/按版块软删除；`ThreadListQuery` 支持 forumId/游标/limit |
 | `IReplyRepository.hpp` | 创建、按游标列出（`ReplyListItem`，JOIN users 取用户名/头像）、findById、按目标软删除、计数等 |
 | `ILikeRepository.hpp` | `exists/add/remove/countByTarget` |
-| `IFavoriteRepository.hpp` | `exists/add/remove/countByThread/listByUser` 等 |
+| `IFavoriteRepository.hpp` | `exists/add/remove/countByThread` |
 | `IAttachmentRepository.hpp` | 状态机：`createPlaceholder`（status0）→ `markReady`（→1）→ `bindToThread`（→2）；`findPending`/`findForBind`/`findByThread`/`findById`/`findCoverKey`；孤儿清理/硬删除/按版块或帖子软删除 |
 | `IRefreshTokenRepository.hpp` | 创建哈希记录、按哈希撤销、按用户全部撤销、删除过期、按哈希查找、列出活动记录 |
 | `IEmailVerificationRepository.hpp` | `findByEmail(email,purpose)`、`upsert`、`incrementAttempts`、`markUsed`、`remove`、`deleteExpired` |
@@ -302,7 +302,7 @@ CampusWall/
 
 | 文件 | 实现 |
 |---|---|
-| `www/index.html` | 页面骨架、favicon、内联深色主题预读取（`cw.theme2`）、import map（`vue` → `vendor/vue.esm-browser.prod.js`）、按顺序引入 15 个 CSS、`assets/js/main.js` 入口；静态资源带 `?v=20261225-7` 版本参数（用于发布后刷新缓存） |
+| `www/index.html` | 页面骨架、favicon、内联深色主题预读取（`cw.theme2`）、import map（`vue` → `vendor/vue.esm-browser.prod.js`）、按顺序引入 13 个 CSS、`assets/js/main.js` 入口；静态资源带 `?v=20261225-7` 版本参数（用于发布后刷新缓存） |
 | `www/assets/js/main.js` | 创建 Vue app，全局注册所有组件（UiIcon/TopBar/SideBar/RightSidebar/ThreadCard/ToastStack/表单弹窗/ImageLightbox 等）；调用 `initTheme/initStore/initRouter/initRealtime/initButtonRipple/initRevealObserver/initGlobalImageZoom`；启动时检查本地 session 的 access token 是否有效，过期则尝试 `refreshSession()`，失败清 session，最后 `app.mount('#app')` |
 | `www/assets/js/app.js` | 根组件 App：按 `route.path` 选择页面组件（`/`→ForumHome、`/auth`→AuthPage、`/new`→ThreadCreate、`/me`→MyActivity、`/user/:id`→UserProfile、`/search`→SearchPage、`/messages*`→MessagesPage、`/notifications`→NotificationsPage、`/thread/:id`→ThreadDetail、`/forum/:id`→ForumDetail、其他 NotFound）；用 `<transition mode="out-in">` 与 `:key=route.path` 切换；渲染 TopBar、SideBar、RightSidebar（由页面自身组织布局）、ComposeFab、BackToTop、MobileNav、ToastStack、ImageLightbox |
 | `#app` 根布局 | 页面组件（如 ForumHome）内部渲染 `.page-shell` → `.layout` → SideBar / main.center-column / RightSidebar；`.app-root` 在认证页附加 `.is-auth` |
@@ -593,3 +593,431 @@ curl http://127.0.0.1:8081/api/forums
   - `services/`：`attachments.js`、`auth.js`、`forums.js`、`messages.js`、`preview.js`、`threads.js`、`user.js`
   - `components/`：`AccountSettings.js`、`BackToTop.js`、`CaptchaBox.js`、`ComposeFab.js`、`CreateForumModal.js`、`DeleteForumModal.js`、`DeleteThreadModal.js`、`ImageLightbox.js`、`InfiniteScroll.js`、`LinkPreview.js`、`LinkText.js`、`MobileNav.js`、`RightSidebar.js`、`SearchBox.js`、`SideBar.js`、`ThreadCard.js`、`ToastStack.js`、`TopBar.js`、`UiIcon.js`
   - `pages/`：`AuthPage.js`、`ForumDetail.js`、`ForumHome.js`、`MessagesPage.js`、`MyActivity.js`、`NotFound.js`、`NotificationsPage.js`、`SearchPage.js`、`ThreadCreate.js`、`ThreadDetail.js`、`UserProfile.js`
+
+---
+
+## 12. 全文件实现明细（逐项到方法/字段/选择器）
+
+> 本章逐项列出仓库中**每一个提交文件**（含配置文件模板、部署文件、文档、图片与第三方 vendor）。前面章节已经讲过的系统流程，这里补充每个文件自身的结构、方法、字段、样式职责和关键实现细节。`config/config.json`、`build/`、`campus.db*`、`uploads/` 为被 `.gitignore` 排除的本地运行数据，不属于提交文件，但仍在本节说明生成/使用方式。
+
+### 12.1 根目录、配置、部署与文档
+
+- **`.gitignore`**：分五类规则：构建产物（`build/`、`build-*`、`CMakeFiles/`、`*.o/*.a/*.so/*.exe`、`compile_commands.json`）；数据库与日志（`*.db`、`*.db-wal/shm/journal`、`*.sqlite*`、`logs/`、`*.log`）；敏感配置（`config/config.json`、`.env`、`.env.local`）；前端（`node_modules/`、`dist/`、`.vite/`）；编辑器/系统缓存（`.vscode/`、`.idea/`、`*.swp`、`Thumbs.db`）。`.vscode/c_cpp_properties.json` 为已跟踪文件，忽略规则只影响未跟踪文件；`config/config.example.json` 不在忽略列表内，可正常提交。
+- **`.vscode/c_cpp_properties.json`**：VS Code C/C++ IntelliSense 配置：`name: Linux`、`includePath: ["${workspaceFolder}/**"]`、`compilerPath: /usr/bin/gcc`、`intelliSenseMode: linux-gcc-x64`、`cStandard: gnu23`、`cppStandard: gnu++17`。项目真实编译由 CMake 的 `CMAKE_CXX_STANDARD 20` 决定；该文件只是编辑器辅助，C++ 标准设置比 CMake 旧。
+- **`CMakeLists.txt`**：`cmake_minimum_required 3.16`、`project(campuswall CXX)`；默认 `CMAKE_BUILD_TYPE=Debug`（用户未指定时）；`GLOB_RECURSE ... CONFIGURE_DEPENDS src/*.cpp` 自动发现全部后端源文件；`find_package(cpp-jwt CONFIG REQUIRED)`、`OpenSSL`、`Drogon`、`CURL`、`Threads`；`SDK_ROOT=/usr/local`，`find_library` 仅在该前缀 `lib/` 下查找 SES 核心库（找不到 `FATAL_ERROR`）；`campuswall` 可执行文件使用 `src` 包含路径 + `SDK_ROOT/include`（SYSTEM）；链接 SQLite3_lib、Drogon、cpp-jwt、OpenSSL SSL/Crypto、CURL、Threads、SES 两库；设置 `BUILD_RPATH/INSTALL_RPATH=${SDK_ROOT}/lib`；`-Wall -Wextra`。三个 `copy_*_assets` 自定义目标每次构建复制 `sql/`、`config/`、`www/` 到构建目录并依赖 `campuswall`。
+- **`README.md`**：总说明；开头链接本文档；包含目录结构、架构、依赖、构建、配置（含未配置模板用法）、数据库、权限、认证、接口总览与接口详情、前端路由、开发提示、最小调用流程。当前记录了邮箱验证码由 `custom_config.auth.requireEmailCode=false` 关闭、头像上传/附件上传、MinIO/nginx/systemd 部署等。
+- **`config/config.example.json`**：**未配置模板**。结构：`listeners=[{address:"127.0.0.1",port:8081,https:false}]`；`app={number_of_threads:4,client_max_body_size:"20M",document_root:"./www",home_page:"index.html"}`；`custom_config.db.sqlite_path="campus.db"`；`custom_config.jwt={secret:"CHANGE_ME_TO_A_STRONG_RANDOM_STRING",issuer:"campus-wall"}`（`Config.cpp` 会拒绝该占位值，强制用户改）；`custom_config.minio`：endpoint 127.0.0.1:9000、access_key/secret_key 为空、bucket campus-wall、use_https false、base_url `/files/`；`tencentsdk` 的 secretId/secretKey/fromEmail/replyTo 为空、region ap-hongkong、defaultTemplateId 0；`auth.requireEmailCode=false`。复制为 `config/config.json` 后填真实值；本模板不包含真实密钥，会被提交到 GitHub。
+- **`docs/TECHNICAL_IMPLEMENTATION.md`**：本文档；第 1–11 节系统架构/流程/安全/验证/索引，第 12 节为本章逐文件明细。文档本身也列在文件清单中。
+- **`deploy/README.md`**：MinIO + nginx + 后端 systemd 的部署记录与命令（环境概览表、一键启停、MinIO 社区版下载校验、`/etc/default/minio-campuswall` 说明、nginx 安装软链、核心路由、启动顺序、日志命令、禁用手动重复启动后端提醒）。
+- **`deploy/minio/minio.env.example`**：MinIO 服务环境文件模板：`MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`/`MINIO_VOLUMES=/var/lib/minio/campus-wall`/`MINIO_OPTS="--address 127.0.0.1:9000 --console-address 127.0.0.1:9001"`；真实 `/etc/default/minio-campuswall` 由部署时写入并 chmod 600，与 `custom_config.minio.access_key/secret_key` 一致。
+- **`deploy/nginx/campuswall.conf`**：`upstream campuswall_backend`（127.0.0.1:8081 keepalive 16）、`upstream campuswall_minio`（127.0.0.1:9000 keepalive 8）、`map $http_upgrade $connection_upgrade`；`server listen 8080 default_server`、`client_max_body_size 20m`、access/error 日志；`^~ /files/`：`limit_except GET HEAD {deny all;}` + proxy 到 `/campus-wall/`、Host `127.0.0.1:9000`、缓存 30 天；`= /ws`：WebSocket upgrade、超时 3600s、`proxy_buffering off`；`/api/` 和 `/` 转到后端并带 Host/X-Real-IP/X-Forwarded-For/Proto；`proxy_http_version 1.1`。
+- **`deploy/systemd/campuswall.service`**：`After=network.target minio-campuswall.service`、`Wants=minio-campuswall.service`；`Type=simple`、`User=chuanyuuu`、`Group=chuanyuuu`、`WorkingDirectory=/home/chuanyuuu/projects/CampusWall`、`ExecStart=/home/chuanyuuu/projects/CampusWall/build/campuswall`；`Restart=on-failure`、`RestartSec=2`；`WantedBy=multi-user.target`。
+- **`deploy/systemd/minio-campuswall.service`**：`User=minio-user`、`Group=minio-user`、`EnvironmentFile=/etc/default/minio-campuswall`、`ExecStart=/usr/local/bin/minio server $MINIO_OPTS $MINIO_VOLUMES`、`Restart=on-failure`、`LimitNOFILE=65536`、`After=network.target`、`WantedBy=multi-user.target`。
+- **`config/config.json`**（本地忽略，不提交）：与模板同结构，含本地 JWT secret、MinIO 随机生成的 access/secret key、`auth.requireEmailCode=false`、腾讯云字段为空；systemd 服务读取此文件；前端/后端运行时行为由它决定。
+- **`build/`**（本地忽略）：CMake 构建输出目录，含 `campuswall` 可执行文件及复制后的 `sql/config/www`；`build/campus.db` 是旧测试/构建目录数据，不代表当前真实数据；`build/www` 用于手动从 build 运行或验证构建同步。
+- **`campus.db` / `campus.db-shm` / `campus.db-wal` / `uploads/`**（本地忽略）：当前正式 SQLite 数据库（WAL 模式）、SQLite 共享内存/预写日志、旧上传目录（当前附件/头像均在 MinIO，uploads 未使用）。
+
+### 12.2 SQL 迁移文件
+
+- **`sql/sqlite/001_init.sql`**：建 9 张基础表（users/forums/threads/replies/likes/favorites/attachments/refresh_tokens/reports），含主键/自增/UNIQUE/CHECK/外键/CASCADE（无级联删除，靠软删）；`PRAGMA foreign_keys=ON; journal_mode=WAL; synchronous=NORMAL`；users 含 avatar_key/role/status/used_bytes；attachments status 注释 0–3；reports 预留。
+- **`sql/sqlite/002_index.sql`**：18 个 `CREATE INDEX IF NOT EXISTS` 索引：`idx_users_username`；`idx_forums_order`（部分索引 is_deleted=0）；`idx_threads_forum_list`（forum_id,is_pinned desc,created_at desc,id desc where is_deleted=0）；`idx_threads_user_list`；`idx_replies_thread`；`idx_replies_parent`；`idx_likes_target`/`idx_likes_user`；`idx_fav_user`/`idx_fav_thread`；附件 `idx_att_user_unbound`、`idx_att_thread`、`idx_att_reply`、`idx_att_orphan`、`idx_att_sha256`；`idx_rt_user`；`idx_reports_pending`。
+- **`sql/sqlite/003_seed_forums.sql`**：`INSERT OR IGNORE` 四条版块：校园动态（sort 10, postRoleMin 0）、浔高瓦友墙（20, 0）、浔高GO友墙（30, 0）、公告区（0, 2）；时间戳 `strftime('%s','now')`。
+- **`sql/sqlite/004_seed_guest_user.sql`**：插入 `id=0, username='__guest__', password_hash='!', salt='!', email='__guest__@campuswall.local', avatar_key=NULL, role=0, status=2` 的游客账号；用于游客帖子外键与匿名展示，禁止登录。
+- **`sql/sqlite/005_add_user_bio.sql`**：仅 `ALTER TABLE users ADD COLUMN bio TEXT;`（旧库补列，新库同样通过迁移添加）。
+- **`sql/sqlite/006_messages_notifications.sql`**：`messages`（sender/receiver/content/is_read/created_at + pair/receiver 索引）、`notifications`（user/actor/actor_name/type/thread_id/thread_title/content/is_read/created_at + user/unread 索引）；无外键，业务层控制。
+- **`sql/sqlite/007_follows.sql`**：`follows` 复合主键 `(follower_id, followee_id)` + `created_at` + followee 索引，支持关注/粉丝/互关查询。
+- **`sql/sqlite/008_email_verification_codes.sql`**：`email_verification_codes(id PK, email, purpose DEFAULT 'register', code_hash, attempts DEFAULT 0, expires_at, used DEFAULT 0, created_at, UNIQUE(email,purpose))` + `idx_email_codes_expiry` 索引；验证码只存哈希。
+
+### 12.3 `src/auth/`
+
+- **`src/auth/JwtUtil.hpp`**：`class JwtUtil`，公开 `struct Claims{int64_t userId; int role;}`；静态 `init(secret,issuer)`、`generateAccessToken(userId,role)`、`generateRefreshToken(userId)`、`verifyAccessToken(token)->optional<Claims>`、`verifyRefreshToken(token)->optional<int64_t>`；私有静态 `secret_`、`issuer_`。
+- **`src/auth/JwtUtil.cpp`**：使用 `jwt::jwt_object` + `algorithm("HS256")`；access payload 用字符串保存 userId/role/type，再加 iss/iat/exp（2h）；refresh 只含 userId/type 加 iss/iat/exp（7d）；`verify...` 用 `jwt::decode(token, algorithms({"HS256"}), secret(secret_), issuer(issuer_))`，校验 `type`，转数字返回；所有异常捕获为 `nullopt`。
+- **`src/auth/PasswordHash.hpp`**：`PasswordHash` 类声明 `generateSalt/hashPassword/verifyPassword`。
+- **`src/auth/PasswordHash.cpp`**：`RAND_bytes(16)` → 十六进制字符串盐；`SHA256(salt+password)` → hex；`verifyPassword` 比较 `hashPassword(password,salt)==hash`；使用 OpenSSL 头 `openssl/rand.h`、`openssl/sha.h`。
+
+### 12.4 `src/common/`
+
+- **`src/common/Config.hpp`**：结构体定义（`DbConfig`、`JwtConfig`、`AuthConfig{bool requireEmailCode=true}`、`MinioConfig`、`campuswall::MailConfig`、`AppConfig{db,jwt,auth,minio,mail}`）及 `AppConfig loadConfig()`；含 `common/MailSender.h`。
+- **`src/common/Config.cpp`**：`readString`（类型安全检查字符串字段）、`readTemplateId`（非负数字/数字字符串，`stoull` 校验消耗全部字符）；读取 `custom_config.db`、`jwt`（校验 secret 非空且非占位值）、`auth.requireEmailCode`（仅当为 bool 时读）、`tencentsdk`（默认 region、templateId）、`minio`（6 个字段）；未提供的字段使用结构体默认值；`cfg.isNull()` 抛异常。
+- **`src/common/ImageUtils.h`**：`namespace campuswall::image`；`inline constexpr std::size_t kMaxImageBytes=5*1024*1024`；声明 `detectImageMime/extensionForMime/randomHex/makeStorageKey`。
+- **`src/common/ImageUtils.cpp`**：JPEG 判断 `FF D8 FF`；PNG 8 字节签名；GIF `GIF87a/GIF89a`；WebP `RIFF....WEBP`；MIME→扩展名 jpg/png/gif/webp；`randomHex` 用 `RAND_bytes` 并转小写 hex；`makeStorageKey` 用 `gmtime_r` + `%Y/%m` 生成 UTC 前缀再加 16 随机字节（32 hex）与扩展名。
+- **`src/common/Logger.hpp`**：`LogLevel{Debug,Info,Warn,Error,Off}`；`Logger` 单例（`setLevel`、`setFile(path,maxBytes=10MB,maxFiles=5)`、`log(level,file,line,msg)`、`enabled`），私有 `rotateIfNeeded/openFile`；`LoggerStream` 用 `operator<<` 累积到 `ostringstream`，析构提交 `Logger::log`；宏 `LOG_DEBUG/INFO/WARN/ERROR` 捕获文件/行号。
+- **`src/common/Logger.cpp`**：`levelName`、`timestamp`（毫秒）与 `shortFile` 辅助；打开的日志文件追加写入（`setFile`）；`rotateIfNeeded` 超过 `maxBytes` 时轮转 `.1~.maxFiles`；`log` 低于级别直接返回，按级别写 stdout（Debug/Info）或 stderr（Warn/Error），有文件则写入并 Error 时 flush；输出格式 `时间 [LEVEL] 文件:行 消息`；注意日志输出与 trantor 日志宏可能重定义（部分包含顺序会告警）。
+- **`src/common/MailSender.h`**：`MailConfig`、`MailResult{success,messageId,errorCode,errorMessage,requestId}`；`MailSender` 删除拷贝、私有构造/析构、`Impl` pimpl、`mutable mutex_`；`instance/init/initialized/sendTemplate/sendTemplateAsync` 接口；注释说明 async 回调在工作线程执行。
+- **`src/common/MailSender.cpp`**：内部 `trimCopy`、`serializeTemplateData`（JsonCpp object → 紧凑字符串，`emitUTF8`）、`makeError`；`Impl{config,shared_ptr<Credential>,shared_ptr<SesClient>}`；`init` 仅在 secretId+secretKey 均非空时构造 SDK 对象，region 空回退 ap-hongkong，加锁替换；`sendTemplate` 锁内复制 client/config（网络调用不持锁），依次校验 NotInitialized/fromEmail/templateId(默认配置)/subject/recipients(去空白、1..50)，构造 `SendEmailRequest`（from/subject/destination/replyTo 默认 from），`Template.SetTemplateID/SetTemplateData(json)`，调 `client->SendEmail(req)`，成功返回 messageId 并日志，失败映射 SDK Error code/message/requestId；catch std::exception→Exception、catch(...)→UnknownException。`sendTemplateAsync` 构造 lambda 捕获 this、数据拷贝、callback 拷贝，`std::thread(...).detach()`；线程创建失败的 catch 用原始 callback 回调 `ThreadStartFailed`；回调异常被捕获记录。
+- **`src/common/MinioClient.h`**：`campuswall::MinioClient`；构造 `MinioClient(const MinioConfig&)`；公开 `ensureBucket(error)`、`uploadObject(key,contentType,data,error)`、`getObject(key,data,contentType,httpStatus,error)`、`deleteObject(key,error)`；私有 `Response{httpStatus,body,error,contentType}`、`signedRequest(method,path,query,payload,contentType,hasPayload)`；字段 `config_/scheme_/host_/region_="us-east-1"`。
+- **`src/common/MinioClient.cpp`**：实现细节：endpoint 解析（去 http/https 前缀、去尾斜杠和路径）；`uriEncode`（RFC3986，路径保留 `/`）、`sha256Hex`、`hmacSha256Raw`、`httpDateNow`、`writeCallback`；`curl_global_init` 用 `std::once_flag`；`CURLOPT_CUSTOMREQUEST`、`CURLOPT_POSTFIELDS`、`CURLOPT_NOBODY` for HEAD、超时 5/30s、`NOSIGNAL`；SigV4 canonical headers 按字母排序（content-type 可选、host、x-amz-content-sha256、x-amz-date），派生 `kDate/kRegion/kService/kSigning`，Authorization 头；URL `scheme://host/path?query`；`ensureBucket` HEAD 检查 200/404→PUT 创建、再 PUT `?policy=` JSON（Principal `*`、`s3:GetObject`、`arn:aws:s3:::bucket/*`）；`uploadObject` PUT、404 时 ensureBucket 重试一次，返回错误时记录日志；`getObject` GET 返回 status/body/content-type（`CURLINFO_CONTENT_TYPE`）；`deleteObject` DELETE（404 视为成功）。
+- **`src/common/Response.hpp`**：纯头文件 JSON 响应工厂 `Response::json(code,body)`、`ok`、`created`、`unauthorized(401)`、`forbidden(403)`、`notFound(404)`、`conflict(409)`、`internalError(500)`、`badRequest(400)`；错误体 `{code,message}`。
+- **`src/common/Time.hpp`**：`timeutil::now()`（秒）、`nowMs()`（毫秒）；`format(ts,fmt="%Y-%m-%d %H:%M:%S")`（本地时区，Windows `localtime_s`/Linux `localtime_r`）；`formatMs(msTs)`（含毫秒的本地时间）；`formatUtc(ts)`（ISO UTC `%Y-%m-%dT%H:%M:%SZ`）。
+
+### 12.5 模型 `src/models/`
+
+- **`src/models/User.hpp`**：`User{id,username,bio,passwordHash,salt,email,avatarKey,role,status,usedBytes,createdAt,updatedAt}`；`UserPublic{id,username,bio,avatarKey,role,createdAt}`。
+- **`src/models/Forum.hpp`**：`Forum{id,name,description,sortOrder,postRoleMin,threadCount,postCount,isDeleted,createdAt,updatedAt}`。
+- **`src/models/Thread.hpp`**：`Thread` 全字段（forumId/userId/title/content/isAnonymous/isOfficial/isPinned/views/replyCount/likeCount/favoriteCount/isDeleted/时间）；`ThreadListItem`（轻量列表字段+coverKey+isLiked+isFavorited）；`ThreadDetail{thread,renderedContent,liked,favorited,attachments}`。
+- **`src/models/Reply.hpp`**：`Reply{id,threadId,userId,parentReplyId(optional),content,isAnonymous,isDeleted,createdAt}`；`ReplyListItem` 增加 `username`、`avatarKey`（匿名时为空）。
+- **`src/models/Attachment.hpp`**：`Attachment` 全字段（file metadata、sha256、width/height/durationMs/posterKey、status/isDeleted）；`AttachmentBrief{id,userId,threadId(optional),replyId(optional),status,isDeleted}`；`AttachmentForRender{id,url,mimeType,width,height,durationMs,posterUrl,realFilename}`。
+- **`src/models/EmailVerificationCode.hpp`**：`id,email,purpose,codeHash,attempts,expiresAt,used(bool),createdAt`。
+- **`src/models/Cursor.hpp`**：`Cursor{createdAt,id}`（分页游标）。
+- **`src/models/Like.hpp`**：`Like{id,userId,targetType,targetId,createdAt}`；`enum class LikeTarget{Thread=1,Reply=2}`。
+- **`src/models/Favorite.hpp`**：`Favorite{id,userId,threadId,createdAt}`。
+- **`src/models/RefreshToken.hpp`**：`RefreshToken{id,userId,tokenHash,deviceInfo,expiresAt,revoked,createdAt}`（只存哈希）。
+- **`src/models/Report.hpp`**：`Report{id,reporterId,targetType,targetId,reason,status,handledBy(optional),createdAt,handledAt(optional)}`；`enum ReportTarget{Thread=1,Reply=2,User=3}`、`ReportStatus{Pending=0,Handled=1,Rejected=2}`。
+
+### 12.6 DB 与仓储
+
+- **`src/db/IDatabase.hpp`**：纯虚 `beginTransaction()` 与 10 个仓储访问器：`attachments/users/favorites/likes/forums/refreshTokens/replies/threads/messaging/emailCodes`；包含所有 repo 头。
+- **`src/db/ITransaction.hpp`**：`virtual commit()=0; virtual rollback()=0;` 虚析构。
+- **`src/db/DatabaseFactory.hpp`**：仅声明 `std::unique_ptr<IDatabase> createDatabase(const DbConfig& dbConfig);`。
+- **`src/db/DatabaseFactory.cpp`**：`kMigrationFiles` 顺序 001–008；`migrate(path)` 打开 sqlite3 连接、busy_timeout 5000、逐文件执行迁移并关闭；`createDatabase` 先 migrate 再 `make_unique<SqliteDatabase>`。
+- **`src/db/sqlite/SqliteDatabase.hpp`**：继承 IDatabase，声明 ctor/dtor、beginTransaction、10 个仓储 accessor 与 `initPragmas()`；含 `sqlite3* conn_` 与 10 个 `unique_ptr<Sqlite*Repository>` 成员。
+- **`src/db/sqlite/SqliteDatabase.cpp`**：`sqlite3_open_v2(..., READWRITE|CREATE)`，失败抛错并关闭；`initPragmas` 执行 WAL/busy_timeout/foreign_keys/synchronous；构造所有仓储（Users/Forums/Threads/Replies/Attachments/Likes/Favorites/RefreshTokens/EmailCodes/Messaging）；异常回滚/清理；析构按顺序 reset 后 `sqlite3_close`。
+- **`src/db/sqlite/SqliteMigrator.hpp`**：头部文件内实现迁移逻辑：创建 `schema_migrations(version TEXT PRIMARY KEY, applied_at INTEGER)`；读取 SQL 文件存在性检查；按 `;` 拆语句（忽略空语句）；判断 `PRAGMA` 用 `sqlite3_exec`；其他 `BEGIN/COMMIT` 事务执行；`INSERT OR REPLACE` 记录版本；返回已执行数量（参见代码实现）。
+- **`src/db/sqlite/SqliteStmt.hpp`**：header-only `SqliteStmt`：构造 `sqlite3_prepare_v2`，析构 `sqlite3_finalize`；不可拷贝；`bindText/bindInt/bindInt64`（从 1 开始，`SQLITE_TRANSIENT`）、`stepRow/stepDone`、`colText/colInt/colInt64/colOptInt64`、`reset` 等；prepare/step 失败抛 `runtime_error` 带 sqlite 消息。
+- **`src/db/sqlite/SqliteTransaction.hpp`**：持有 sqlite3*、构造执行 `BEGIN IMMEDIATE`、`commit()/rollback()`、析构未结束则自动 rollback；不可拷贝。
+- **`src/db/sqlite/SqliteTransaction.cpp`**：`sqlite3_exec(BEGIN IMMEDIATE/COMMIT/ROLLBACK)`，失败抛错；状态标记 `finished_`。
+- **`src/repo/IUserRepository.hpp`**：方法见 5.4；`searchByUsername` 等。
+- **`src/repo/IThreadRepository.hpp`**：`ThreadListQuery{forumId=-1,cursor optional,limit=20}`；写/读/搜索/按版块软删/统计方法。
+- **`src/repo/IReplyRepository.hpp`**：`create/findById/listByThread(threadId,cursor? ,limit)/softDelete/countByThread/softDeleteByForum/softDeleteByThread` 等。
+- **`src/repo/ILikeRepository.hpp`**：`exists(userId,targetType,targetId)`、`add(...now)`、`remove(...)`、`countByTarget(...)`。
+- **`src/repo/IFavoriteRepository.hpp`**：`exists(userId,threadId)`、`add/remove(now)`、`countByThread(threadId)`。
+- **`src/repo/IForumRepository.hpp`**：`create/findById/findByName/listAll/update/softDelete/incrThreadCount` 等。
+- **`src/repo/IAttachmentRepository.hpp`**：状态机契约（见 5.4）；注释说明 findPending/findForBind/markReady/bindToThread 守卫条件。
+- **`src/repo/IRefreshTokenRepository.hpp`**：写（create/revoke/revokeAllByUser/deleteExpired）与读（findByHash/listActiveByUser）；方法多带 ITransaction* 可选参与事务。
+- **`src/repo/IEmailVerificationRepository.hpp`**：findByEmail/upsert/incrementAttempts/markUsed/remove/deleteExpired。
+- **`src/repo/IMessagingRepository.hpp`**：`MessageItem`（id,senderId,receiverId,content,isRead,createdAt）、`ConversationItem`（peerId,peerName,lastMessage,lastAt,unread）、`NotificationItem`（id,userId,actorId,actorName,type,threadId,threadTitle,content,isRead,createdAt）；12 个私信/通知方法。
+- **`src/repo/sqlite/SqliteUserRepository.hpp/.cpp`**：字段 SELECT、mapUser、`findByUsername`/`findByEmail`（email 有索引）、`searchByUsername`（转义 `%`/`_`、LIKE ESCAPE、limit 1..20、status=0/id>0）；`create` 插入全部字段；`updateAvatar/updatePassword/updateBio/updateUserName` 更新并设 updated_at；关注读写 `INSERT OR IGNORE/DELETE`、count。
+- **`src/repo/sqlite/SqliteForumRepository.hpp/.cpp`**：listAll 按 sort_order,id 排序过滤 is_deleted；findById/findByName；create/update/softDelete；`incrThreadCount` 在事务中增减线程计数；使用动态列最小映射。
+- **`src/repo/sqlite/SqliteThreadRepository.hpp/.cpp`**：`kThreadSelect` 等 SQL 选出帖子、作者名、首张图片附件（`COALESCE((SELECT a.storage_key ... mime_type LIKE 'image/%' ORDER BY a.id LIMIT 1),'')`）、isLiked/isFavorited 子查询；`list(query,viewerId)` 拼 forumId/游标/limit 并排序（pinned desc, created_at desc, id desc）；`listByUser`/`listPublicByUser`/`listLikedByUser`/`listFavoritedByUser`；`search` 标题/内容 LIKE；写操作 insert/incr counters/softDelete/softDeleteByForum；`countByForum`。
+- **`src/repo/sqlite/SqliteReplyRepository.hpp/.cpp`**：`listByThread` 的三表 JOIN（users 取 username/avatar_key，匿名时清空）、cursor 条件 `(created_at,id) > (?,?)`、limit；map Reply/ReplyListItem；create/findById/count；`softDeleteByThread`/`softDeleteByForum`（通过子查询选版块帖子）。
+- **`src/repo/sqlite/SqliteAttachmentRepository.hpp/.cpp`**：mapAttachment 17 列；createPlaceholder 插入 status=0；`findBrief` 按状态/归属/是否已绑定/未软删过滤；`findPending`/`findForBind`；markReady（where status=0 and user_id/ids）返回 changes；bindToThread 条件 thread_id/reply_id NULL、status=1、user_id；`findByThread`（status=2, is_deleted=0）；findById；findCoverKey（首张 image/%）；findOrphans（created_at 阈值，未绑定未删除）；hardDelete；softDeleteByForum/Thread（子查询）；所有修改返回 sqlite3_changes。
+- **`src/repo/sqlite/SqliteLikeRepository.hpp/.cpp`**：exists/add（`INSERT OR IGNORE`/now）/remove（userId+targetType+targetId）/countByTarget；多态目标 type 1/2。
+- **`src/repo/sqlite/SqliteFavoriteRepository.hpp/.cpp`**：exists/add/remove/countByThread；与 like 类似唯一约束和返回 changes。
+- **`src/repo/sqlite/SqliteRefreshTokenRepository.hpp/.cpp`**：create 插 token_hash/user/expires/created；revoke 按 hash 设置 revoked=1；revokeAllByUser；deleteExpired；findByHash（map 全字段）；listActiveByUser（revoked=0/expires>now 等）。
+- **`src/repo/sqlite/SqliteEmailVerificationRepository.hpp/.cpp`**：kSelect/mapRow；findByEmail+purpose；upsert：`INSERT ... ON CONFLICT(email,purpose) DO UPDATE SET code_hash=excluded..., attempts=0, expires_at=..., used=0, created_at=...`；incrementAttempts；markUsed（where used=0）；remove；deleteExpired。
+- **`src/repo/sqlite/SqliteMessagingRepository.hpp/.cpp`**：addMessage/listMessages（双方对话、before id 游标、limit 1..100 默认 30、SQL DESC 后 reverse）；listConversations（CTE pairs + 子查询取最后内容/时间 + 未读数，按最后 id 倒序 limit 50）；markMessagesRead(receiver=?,sender=? and unread)；unreadMessageCount；countUnansweredFrom（统计 sender→receiver 的 id 大于对方最近一次回复 id 的消息数）；addNotification/listNotifications（limit 1..100，默认 30，按 id desc）；markNotificationsRead；unreadNotificationCount。
+
+### 12.7 业务服务
+
+- **`src/service/AuthService.hpp`**：`TokenPair`；`RateLimitError`（携带 retryAfter）；`MailDeliveryError`；`AuthService(db,bool requireEmailCode=true)`；静态常量验证码 300s/60s/5 次；公开 `registerUser/sendRegisterEmailCode/login/refreshToken/logout`；私有 `issueAndSaveRefreshToken/sha256` 与 `requireEmailCode_` 成员。
+- **`src/service/AuthService.cpp`**：内部 `utf8Length/trimCopy/isValidEmail/generateEmailCode`（RAND_bytes 4 字节 mod 1e6，`%06u`）、`sha256`（OpenSSL SHA256 → hex）；`issueAndSaveRefreshToken` 设 7 天并写库；`sendRegisterEmailCode` 开关检查→邮箱校验→已注册校验→冷却查询（created_at 未满 60s 抛 RateLimitError，带剩余秒）→生成/保存哈希→MailSender 成功/失败处理（失败按上述删记录/错误映射）→日志；`registerUser` 校验+按开关包裹验证码验证（6 位数、hash 比对、过期/尝试次数/lock、成功后 markUsed），密码盐哈希，创建用户、异常 UNIQUE 映射用户名已注册，user 默认 role0/status0、timestamps；`login` 校验用户名/密码/status；`refreshToken` 校验+撤销交换+重用批量撤销；`logout` revoke hash。
+- **`src/service/ForumService.hpp/.cpp`**：见 5.6；额外细节：`utf8Length` 按 UTF-8 首字节计数；创建/删除事务；删除时 `threads().softDeleteByForum`、`replies().softDeleteByForum`、`attachments().softDeleteByForum`、`forums().softDelete`。
+- **`src/service/ThreadService.hpp/.cpp`**：全部 DTO 结构字段（含 `authorAvatarUrl`）；方法列表（详见 5.6）；实现：`listThreads` 查 `threads().list(query,viewerId)`→buildDTOs；按用户/公开/搜索类似；`createThread` 先校验 title/content/forum/权限（role/postRoleMin，游客限制附件），事务创建帖子 + `findForBind`/`bindToThread` + 计数；`getThreadDetail` 读帖+附件+likes/favorites，匿名/作者/管理员/头像/`canDelete`；`toggleLike/Favorite` 事务更新 likes/favorites 和计数；`listReplies` JOIN+头像+匿名；`createReply` 校验长度/父回复和版块，事务 create+replyCount 增量；`deleteThread` 权限与级联软删+计数；buildDTOs 取详情、封面、作者头像/名/管理员、liked/favorited。
+- **`src/service/UserService.hpp/.cpp`**：`UserDetailDTO{id,username,avatarUrl,bio,role,createdAt}`；`getUserDetail` 返回头像 URL; `modifyPassword` 校验旧密码/新密码长度/不同、更新 hash+salt 并 revokeAllByUser 事务；`modifyUserName` 长度、非重名、更新；`modifyBio` 200 字限制；`updateAvatar` 校验图片类型/大小、随机 key、MinIO 上传、更新 avatar_key、旧对象删除、返回 `/files/key`；错误处理与日志。
+- **`src/service/AttachmentService.hpp/.cpp`**：`UploadedAttachmentDTO{id,url,mimeType,fileSize,filename}`；构造保存 db/minio 配置；`uploadImage` 上传流程与失败回滚（见 8.3）；`sanitizeFilename` 取 basename、过滤控制字符、截断 160 字节、默认 `image.ext`；`sha256Hex`；`joinUrl` 规整 baseUrl 斜杠。
+- **`src/service` 依赖关系**：Service 只使用 `IDatabase` 接口的 Repository；`AuthService` 直接调用 `MailSender`；`AttachmentService`/`UserService` 直接构造 `MinioClient`；`ThreadService` 构造时接收 `const std::string& url` 作为图片 base URL（由 `ThreadController(db_,url)` 传入 main 中的 `appConfig.minio.baseUrl` 局部字符串，生命周期贯穿 app.run）。
+
+### 12.8 控制器与过滤器、实时
+
+- **`src/controllers/AuthController.hpp/.cpp`**：路由 6 条（register/config/send-code/login/refresh/logout）；构造 `(IDatabase&, bool requireEmailCode=true)`，成员 `requireEmailCode_`；`authConfig` 返回布尔；`registerUser` 读 username/password/email/code（`code` 为空回退 `emailCode`）安全取值；`sendRegisterCode` 捕获 RateLimitError→429、MailDeliveryError→503、其余→400；其他 handler 校验 JSON、调 AuthService 并 try/catch 返回 token/错。
+- **`src/controllers/ForumController.hpp/.cpp`**：路由 3；list 直接读 `db_.forums().listAll()` 生成 JSON（id/name/description/postRoleMin/threadCount/postCount/sortOrder）；create 读登录属性 userId/JSON name/description/postRoleMin→ForumService；delete 先查版块存在→ForumService::deleteForum(userId,forum.name)。
+- **`src/controllers/ThreadController.hpp/.cpp`**：路由 15+；`getViewerId` 读 `userId` 属性（缺失 0）；`viewerRoleOf` 读 `role` 属性；`buildListJson`（含 authorAvatarUrl、coverUrl、isLiked 等）；`buildReplyJson`（含 authorAvatarUrl）；`detail` 返回帖子字段/attachments URL（`fileBase = url_.empty()? "/files/": url_` 自动补 `/`）/authorAvatarUrl；`create` 解析 forumId/title/content/isAnonymous/attachmentIds→ThreadService→201；`createReply` 创建成功后构造通知给帖子/父评论作者（`pushInboxNotification` 写 DB+RealtimeHub 推 `notification`）；`listReplies`；listMine/likes/favorites/user public 等；like/favorite/delete 调 service。
+- **`src/controllers/UserController.hpp/.cpp`**：构造 `(IDatabase&,const MinioConfig&)`，成员 `minio_`；路由详见 5.7；`getUserDetail` 返回头像字段；`getPublicUser` 追加 isFollowing/followsMe/isMutual/followerCount/followingCount；`modifyPassword/UserName/Bio` 解析属性+JSON→UserService；`modifyAvatar` raw body→UserService（400/502 映射）；`searchUsers` 截断去空格、限制 30 字、调 repo 最多 8 个，返回 id/username/avatarUrl（无邮箱/不泄露敏感）；`toggleFollow` 校验自我/目标存在/status 2、插入/删除 follow、返回计数与互关状态。
+- **`src/controllers/AttachmentController.hpp/.cpp`**：两条路由 upload/serveFile；`uploadImage` 读 `userId` 属性，raw body、filename query、Content-Type；调用 AttachmentService；201 JSON `attachmentId,url,mime,size,filename`；400 invalid_argument、502 其他；`serveFile` 三段 path 安全校验，`MinioClient::getObject`；200 设置 Content-Type/Cache-Control 返回 body；404/502；错误写 `std::cerr`（避免 Logger 宏重定义）。
+- **`src/controllers/ChatController.hpp/.cpp`**：`viewerOf(req)` 解析属性；`messageToJson/notificationToJson`；conversations 返回 peerId/peerName/lastMessage/lastAt/unread/isMutual、unreadTotal；history 返回 peer（id/username/关注状态）、messages（limit 默认 30，before 参数）、mutual/unanswered/canSend（mutual 或 unanswered<3）、limit=3；markRead 调 repo 并给对端 RealtimeHub 发 `read_receipt`；listNotifications(limit 默认30)/markNotificationsRead；错误 JSON 500。
+- **`src/controllers/WsController.hpp/.cpp`**：继承 `WebSocketController<WsController,false>`、`WS_PATH_ADD("/ws")`；`sendJson/sendError`；`handleNewConnection` 从 query token 或 Bearer 取 token，验证 access，失败发 error 并 forceClose；add RealtimeHub，发 hello（unreadMessages/unreadNotifications）；连接关闭 remove；`handleNewMessage` 仅文本，解析 JSON，分发 ping/pm/read/notifications_read，未知类型 sendError；`handlePrivateMessage` 校验 to/非自己/非空/≤3000/目标存在 status≠2、非互关 3 条限制，写消息、发送方 `pm_sent`、接收方 `pm`+fromName+unread；`handleRead` 标记已读并发 read_ok/read_receipt。
+- **`src/controllers/LinkPreviewController.hpp/.cpp`**：header 路由 `/api/link-preview` GET（AuthFilter 公开 GET）；cpp 内辅助函数：HTML 实体解码、URL 解析、`hostIsBlocked`（host 解析/私网 IP 判定）、阻塞地址检查、`curlWrite`、meta 提取、`resolveUrl`、截断 UTF-8 函数、互斥锁 LRU 样式缓存 `cacheGet/cachePut`（>300 清空，TTL 检查）；`preview` 校验 url 长度/协议，先查缓存，再起 detached 线程抓取（curl 超时/重定向/协议/大小限制），解析标题/描述/图片/站点；失败 502 或 400；`queueInLoop` 回 Drogon 线程回调。
+- **`src/controllers/` 公共约定**：使用 `Response` 统一 JSON；JSON 字段类型用 `Json::Int64`；异常以 `badRequest/notFound/internalError` 返回；per-controller `CallBack` 类型为 `std::function<void(const drogon::HttpResponsePtr&)>`。
+- **`src/filters/AuthFilter.hpp/.cpp`**：`HttpFilter<AuthFilter,false>`；私有 `isPublic/tryParseToken`；`doFilter` 公开路径+guest POST threads 特殊处理（带失效 Authorization 不降级为匿名，否则解析可选 token），非公开路径要求 Bearer 且 `JwtUtil::verifyAccessToken` 成功，属性写入 `userId`/`role` 后 `fccb()`；公开路径包含 auth/*、GET threads/replies/search、link-preview、user-search、forums/categories、users 公开主页、GET /files/。
+- **`src/realtime/RealtimeHub.hpp`**：见 5.7：单例静态 local，`add/remove/userIdOf/sendTo`，`mutex_`、`conns_`、`userIds_`；发送时 `Json::StreamWriterBuilder` 序列化，逐个 `conn->send` 捕获异常；支持同一用户多连接。
+
+### 12.9 前端入口与核心模块
+
+- **`www/index.html`**：`<meta charset/viewport/color-scheme/theme-color/description>`；标题；多个 favicon/apple-touch-icon；内联脚本读 `localStorage['cw.theme2']`（非 dark/light 时默认 dark）设置 `html[data-theme]`；13 个 CSS 按 base→layout→components→pages→auth→polish→effects→settings→profile→calm→responsive→dark→theme 引入，全部带 `?v=20261225-7`；`<script type=importmap>` 把 `vue` 指向 `./vendor/vue.esm-browser.prod.js`；body 中 `#app` 含 boot-loader；`<script type=module src=./assets/js/main.js?v=...>`。
+- **`www/assets/js/main.js`**：创建 Vue app；注册全部组件（UiIcon, TopBar, MobileNav, ComposeFab, SideBar, RightSidebar, ToastStack, SearchBox, CaptchaBox, ThreadCard, InfiniteScroll, CreateForumModal, DeleteForumModal, DeleteThreadModal, BackToTop, LinkText, LinkPreview, ImageLightbox）；调用 initTheme/initStore/initRouter/initRealtime/initButtonRipple/initRevealObserver/initGlobalImageZoom；async bootstrap 验证本地 access token（无/过期时用 refresh token 换新，失败 clearSession），然后 `app.mount('#app')`。
+- **`www/assets/js/app.js`**：App 组件；当前视图 computed 映射 route.path；viewKey=route.path；关闭 drawer 的 route watch；模板 `.app-root.is-auth`/drawer-open、TopBar、transition 页面组件 `:is`/`:key`/`:route`、ComposeFab、BackToTop、MobileNav、ToastStack、ImageLightbox。
+- **`www/assets/js/core/http.js`**：`API_BASE`、`ApiError`、`defaultMessage(status)`、`parseBody`、`refreshPromise` 单飞刷新；`refreshSession()` POST `/api/auth/refresh`（带 refresh + Authorization），保存新 token；`request()` 处理 options（method/auth/retry/body/raw/headers/contentType）：到期前刷新、附带 Bearer、raw body 不 JSON 序列化、fetch、401 时刷新并重试一次（保留 headers/raw/contentType）、错误解析 message/status/payload。
+- **`www/assets/js/core/storage.js`**：KEYS；`decodeJwt()`（base64url 解码 UTF-8 payload）、`tokenClaims()`、`isExpiring()`（skew 秒）；`readRefreshToken/readUser/buildUser/getSession`；`onAuthChange/notify/clearSession/saveSession/saveTokens`；`updateSessionUsername()`、`updateSessionAvatar()`（合并到 `cw.user` 并 notify）；`getAccessToken/getRefreshToken`。登录记住我决定 refresh/user 存 localStorage 或 sessionStorage；access 始终 sessionStorage。
+- **`www/assets/js/core/store.js`**：`appState` reactive；`showToast()`（id 自增、timeout 自动 dismiss）、`dismissToast`；`handleLogout()`（调后端 logout 失败也清本地、toast、回首页）；`initStore()`（onAuthChange 更新 session；hashchange 关闭 sheet）。
+- **`www/assets/js/core/router.js`**：`parseLocation()` 去 `#`、拆 path/query、URLSearchParams 解码；`route` reactive；`navigate(path,query)` 使用 URLSearchParams 串 query，相同 hash 时更新 route/scrollTo，否则设置 location.hash；`initRouter` hashchange 更新 route + 滚顶。
+- **`www/assets/js/core/ws.js`**：见 5.7/6.2：`rtState`、`wsUrl`（ws/wss 基于 location）、`connectRealtime()` 连接与重连（retryDelay 1s 递增到 15s）、`handleEvent`（hello 更新未读；pm 未读+toast+lastPm；notification 未读+toast；pm_error toast），`send`/`disconnect`/`onRealtime`/`initRealtime`（watch accessToken）；无 token 时 disconnect。
+- **`www/assets/js/core/theme.js`**：`resolveTheme()`（localStorage→prefers-color-scheme→dark 默认）；`currentTheme`；`applyTheme()` 改 `data-theme`；`initTheme`；`setTheme` 保存 `cw.theme2`；`toggleTheme(event)` 通过 `document.startViewTransition`（支持时）在点击位置创建圆形 clipPath 动画，否则直接切换。
+- **`www/assets/js/core/ui.js`**：`drawerOpen` ref 与 open/close/toggle 三个函数。
+- **`www/assets/js/core/utils.js`**：`initialOf(text)` 取首字符大写；`avatarTone(text)` 哈希到 tone 类；`timeAgo(value)`（秒→刚刚/分钟/小时/天/日期）；`formatDateTime(value)`；`roleLabel(role)`（管理员/版主/普通用户）；`displayName(session)`；`debounce(fn,wait=300)`；`stripAttachmentTokens(content)` 去除 `attachment:<id>` 占位。
+- **`www/assets/js/core/markdown.js`**：`escapeHtml`、`safeUrl`（拒绝 javascript: 等，只放行 http(s)/mailto/相对/#/data:image）、`renderMarkdown(input)`：先转义；提取/保护代码块；标题/粗体/斜体/删除线/行内代码/引用/列表/链接/图片/自动链接/@提及；返回 HTML。
+- **`www/assets/js/core/mention.js`**：`findMentionTrigger(text,cursor)`：从光标向前找 @ 和边界，返回 `{start,query}` 或 null；`insertMention(text,start,cursor,username)` 生成 `@username ` 并返回 `{text,cursor}`；`splitMentions(text)` 返回文本/@提及段数组。
+- **`www/assets/js/core/linkify.js`**：`splitLinks(text)` 正则识别 http(s)/www 链接，返回 `{type,text,href}` 段；`firstLink(text)` 返回首个 URL 或空串；`hostOf(url)` 解析域名（try URL，失败用正则）。
+- **`www/assets/js/core/ripple.js`**：`initButtonRipple()` 只绑定一次（`window.__cwRippleBound`）；`document.addEventListener('pointerdown', ..., {passive:true})`；非左键/禁用/aria-disabled 跳过；`closest(RIPPLE_SELECTOR)`；按 rect 计算 span 圆心/大小（1.15 倍最大边）；根据 `getComputedStyle(target).position` 决定加 `btn-ripple-host`（static → relative+overflow hidden）或 `btn-ripple-clip`（非 static 只裁剪）；append `<span class="btn-ripple">` 600ms 后 remove。此文件是「发帖悬浮按钮点击消失」修复核心。
+- **`www/assets/js/core/fx.js`**：`prefersReducedMotion`；`burstParticles(anchorEl,options)` 创建彩色粒子（fixed、动画后删除）；`openLightbox(img)` 触发/打开灯箱；`initGlobalImageZoom()` 事件委托（点击 `img` 通知灯箱）；`initRevealObserver()` IntersectionObserver 添加 `.is-in` 给 `.reveal`。
+- **`www/assets/js/services/auth.js`**：`login`、`register`（POST body）、`logout`（POST refreshToken，auth:true,retry:true）、`sendRegisterEmailCode(email)`、`getAuthConfig()`（GET，auth:false，retry:false）。
+- **`www/assets/js/services/forums.js`**：`listForums()`（GET，auth:false/retry:false）；`createForum(payload)`；`deleteForum(forumId)`（DELETE）。
+- **`www/assets/js/services/threads.js`**：`buildQuery()`（跳过 undefined/null/空值）；`threadList/replyList` 解包；`cursorParams(cursor,limit)` 转 cursorTime/cursorId；`listThreads(options)`（limit/forumId/query）；`searchThreads(keyword,options)`；`getThread/createThread/deleteThread/toggleLike/toggleFavorite/listReplies/createReply/listMyThreads/listMyLikes/listMyFavorites/listUserThreads/listUserLikes/listUserFavorites`。
+- **`www/assets/js/services/user.js`**：见 6.3；重点 `uploadAvatar(file)` 使用 raw body 变体 `request`、`getUserProfile` 公开、`searchUsers` auth:false、`toggleFollow` 空 JSON body。
+- **`www/assets/js/services/messages.js`**：`listConversations()`、`getConversation(peerId,{limit,before})` 拼 query、`markConversationRead(peerId)`、`listNotifications(limit)`、`markNotificationsRead()`；全部走 auth request。
+- **`www/assets/js/services/preview.js`**：`getLinkPreview(url)` 调 `/api/link-preview?url=...`。
+- **`www/assets/js/services/attachments.js`**：`uploadImage(file)` 用 raw request 提交 `/api/attachments/upload?filename=...`，contentType file.type，返回 JSON。
+- **`www/assets/js/components/AccountSettings.js`**：见 6.4/8.4；额外：`loadProfile` 调 `getUserDetail(userId)`；`pickAvatar` 清空 file input 后 click；`onAvatarPick` 检查 MIME 正则和 5MB、设置 uploading/error、`uploadAvatar`→更新 profile.avatarUrl+updateSessionAvatar+toast；`saveUsername` 更新 `updateSessionUsername`，`saveBio`，密码校验 `validatePassword`（旧/新/确认、≥6、不能相同）→`updatePassword`→clearSession→navigate auth；模板包含错误 transition、头像上传卡片、加载/失败状态卡。
+- **`www/assets/js/components/TopBar.js`**：见 6.4；额外：`loginHref` 根据当前 route/query 构造 redirect；search debounce 200ms 并发查 threads/users 取最多 4/3；`onDocumentClick` 关闭菜单/搜索，`onSearchKeydown` Esc；`watch session` 菜单关闭；`watch userId → getUserDetail → updateSessionAvatar`（immediate）；模板包含桌面导航/更多菜单/移动汉堡、搜索 dropdown、未读 badge、用户 dropdown 菜单、退出。
+- **`www/assets/js/components/SideBar.js`**：见 6.4；额外：`isHome/isHot/isFollowing/isForums/isSearch/isMe/isMessages/isNotifications` 由 route path/query 计算；`loadForums` 用 `listForums` 写 categories；`onForumsChanged` 监听 `cw:forums-changed`；模板导航、分类折叠、我的/社区、热门标签、账号卡片（头像 img 或 initial）。
+- **`www/assets/js/components/RightSidebar.js`**：加载 forums/threads/users，`hotThreads` 按分数排序，`stats` 计算帖子/版块数，`activeUsers/suggestUsers` 切分，`onFollow` 调 `toggleFollow` 并本地更新；加载失败静默；模板排行/用户列表/公告/统计。
+- **`www/assets/js/components/MobileNav.js`**：`hidden`（auth/new）、`isHome/isForums/isSearch/isMe/isAuth` 计算；固定底部导航项（首页/版块/搜索/我的），active 类与未读 badge；使用 `appState.session` 判断登录。
+- **`www/assets/js/components/ComposeFab.js`**：`hidden = route.path === '/auth' || route.path.indexOf('/thread/') === 0 || route.path.indexOf('/messages') === 0 || route.path === '/notifications'`（**不再包含 `/new`**）；`onComposeClick` 在 `/new` 时滚动到 `#compose-title`/`.compose-form`；模板 `<a v-if="!hidden" class="compose-fab" href="#/new" ... @click="onComposeClick"><UiIcon name="plus" :size="26"/></a>`。
+- **`www/assets/js/components/BackToTop.js`**：`visible` ref；`onScroll` 判断滚动距离阈值；`toTop` `window.scrollTo({top:0,behavior:'smooth'})`；挂载/卸载监听；模板使用 transition 和 `.back-to-top` 按钮；ripple.js 对其 fixed 定位保护。
+- **`www/assets/js/components/ThreadCard.js`**：见 6.4；额外 props：thread/index/forumName/currentUserId 等；state `coverFailed/liked/favorited/likeCount/favCount/likeBusy/favBusy`；watch thread 重置；`requireLogin` 未登录跳 auth；`onLike` 乐观更新后调 toggleLike，失败回滚并 toast；`onFavorite`；`onShare`（Web Share/复制链接）；`authorHref` 匿名/用户0 时为空；`cover` 兼容字段；`previewText`/`hashtags`/`level`/`views` 计算；模板完整帖子行（作者头像、正文、cover、互动按钮、分享菜单）。
+- **`www/assets/js/components/CaptchaBox.js`**：canvas 4 位随机验证码，绘制旋转/颜色/干扰线，`refresh`，`validate`；供 AuthPage 登录模式使用；注册模式不使用（邮箱码开关关闭时无验证码字段）。
+- **`www/assets/js/components/CreateForumModal.js`**：props open；`form{name,description,postRoleMin}`、`errors`、`submitting`；validate（名称/描述/角色范围）、submit→createForum→toast/emit created/close；watch open 时 reset/focus；Esc 与焦点管理；onBeforeUnmount 清理。
+- **`www/assets/js/components/DeleteForumModal.js`**：props open/forum；`currentForum/error/submitting`；confirm→deleteForum→toast/emit deleted/close；Esc 监听/移除。
+- **`www/assets/js/components/DeleteThreadModal.js`**：props open/thread；confirm→deleteThread→toast/emit deleted；Esc。
+- **`www/assets/js/components/InfiniteScroll.js`**：props hasMore/loading/rootMargin/distance；ref el；IntersectionObserver `check`；`attach/detach` 与 watch；进入范围且 hasMore/不 loading 时 emit `load`。
+- **`www/assets/js/components/ImageLightbox.js`**：`open/src/alt/imgEl` refs；`onOpen(event)` 检查 img 打开；`animateIn`（View Transitions/普通）；`close` 取消失/移除 body class；`onKey` Esc；监听全局自定义事件 `cw:open-lightbox`；模板 transition/fixed backdrop/img/close。
+- **`www/assets/js/components/LinkPreview.js`**：`preview/imgFailed` refs；`host` computed；`load` watch url 立即执行→`getLinkPreview(url)`→赋值 preview 或失败清空；模板显示 host/标题/描述/缩略图（`@error=imgFailed=true`）。
+- **`www/assets/js/components/LinkText.js`**：`parts` computed 用 splitLinks+splitMentions；`openMention(name)` 调 `searchUsers(name)` 精确匹配（忽略大小写），找到 navigate `#/user/id`，否则 toast；模板渲染普通文本/链接/`@` 按钮。
+- **`www/assets/js/components/SearchBox.js`**：props `modelValue/placeholder`，emits `update:modelValue/submit`；`onInput/clear/onEnter`；模板 label.search-box + UiIcon + input + clear 按钮。当前 TopBar 自带搜索实现，此组件为可复用搜索框。
+- **`www/assets/js/components/ToastStack.js`**：`appState.toasts` v-for 渲染 `.toast`，根据 type 选择 UiIcon（check/alert/sparkles）与 `toast--type` 类；`aria-live=polite`；transition-group。
+- **`www/assets/js/components/UiIcon.js`**：`ICONS` 对象（70+ SVG path，界面全站内联图标集合）；`UiIcon` props name/size；`computed` 选 svg，`v-html` 渲染。
+- **所有组件通用**：`name`、`props`（多为 `route`/数据对象）、Vue `setup` 返回 refs/methods；模板内用全局注册的 `UiIcon`。
+
+### 12.10 前端页面
+
+- **`www/assets/js/pages/AuthPage.js`**：见 6.5/8.1；主要 state：mode/form/errors/loading/showPassword/formShake/captchaRef/session/codeSending/codeCooldown/emailCodeRequired/codeButtonText/bgSrc/bgReady/bgFailed；钩子 `loadBackground/loadAuthConfig/clearError(s)/triggerShake/validateField/validateAll/refreshCaptcha/stopCodeCooldown/startCodeCooldown/sendCode/switchMode/safeRedirect/submit/loadAuthConfig`；模板分栏品牌背景、登录/注册 tabs、用户名/密码+(确认密码)+邮箱+(邮箱验证码及发送按钮，v-if emailCodeRequired)+登录图形验证码（v-if mode login）、记住我、提交；`index.html` 版本 -7。
+- **`www/assets/js/pages/ForumHome.js`**：state forums/threads/loading/error/loadingMore/hasMore/showCreateForum/deleteTarget/newHintCount 等；computed activeTab/forumNames/displayThreads/hotThreads/greeting/hourLine/todayText/showNewHint/newHintText；方法 scrollHot/checkNewThreads/refreshNewThreads/loadForums/loadThreads/isAdminOnly/openCreateForum/handleForumCreated/askDeleteForum/handleForumDeleted；无限滚动加载（cursor 使用最后帖 createdAt/id）；关注/热门/最新分别调 listThreads；模板欢迎区/热门轮播/feed tabs/新帖提示/版块卡片与创建删除弹窗/帖子列表。
+- **`www/assets/js/pages/ForumDetail.js`**：`forumId` 从 route.path 解析；forum/threads/loading/error/loadingMore/hasMore/adminOnly/canPost/session；newHint 检查；`loadForum/loadThreads/load`；mounted/visibilitychange/hashchange/卸载清理；模板版块 hero、发帖按钮（canPost 否则仅管理员提示/登录入口）、帖子列表、新帖提示、创建/删除弹窗？
+- **`www/assets/js/pages/ThreadDetail.js`**：见 6.5；state thread/forums/replies/replyForm/replyError/replyParent/replySubmitting/likeBusy/favoriteBusy/showDeleteThread/shareOpen/shareWrapRef/shareUrl/expandedReplyIds/mention*；computed forumName/forumHref/loginHref/displayContent/threadPreviewLink/contentHtml/attachments/canDelete/authorHref/replyThreads；methods toggleShareMenu/closeShareMenu/onShareDocClick/copyTextFallback/copyShareLink/nativeShare/loadThread/loadForums/loadReplies/load/onToggleLike/onToggleFavorite/startReply/cancelReply/submitReply/parentLabel/openDeleteThread/handleThreadDeleted/loadMentionUsers/detectMention/onDockInput/onDockBlur/pickMention/onDockKeydown/goLogin/onContentClick/replyAuthorHref/expandThreadForReply；滚动定位评论/加载更多；模板详情卡+附件+互动+分享+删除弹窗+评论树+固定评论输入条。
+- **`www/assets/js/pages/ThreadCreate.js`**：见 6.5/8.3；state forums/form/errors/submitting/mdMode/mdCollapsed/mdTextarea/fileInput/localImages/selectedTags/tagOptions/mention*/localImages；methods toggleTag/applyEdit/prefixLine/pickImage/uploadPickedImage/onPickFiles/removeLocalImage/insertImageUrl/loadMentionUsers/detectMention/onContentInput/onContentBlur/pickContentMention/onContentKeydown/canPostIn/applyPreset/loadForums/clearError/validate/showValidationFeedback/submit；`onBeforeUnmount` revoke blob URLs；模板版块 select、标题、Markdown 工具栏（含上传按钮）、预览/分屏、图片来源预览/上传状态、上传图片按钮与隐藏 file input、标签 chips、匿名 checkbox、取消/提交；`submit` 生成 attachmentIds 并调 createThread。
+- **`www/assets/js/pages/UserProfile.js`**：state profile/threads/forums/load errors/followBusy；computed userId/tab/meta/isSelf/loggedIn/followLabel/forumNames；`loadProfile`（getUserProfile）、`loadThreads`（listUserThreads/Likes/Favorites without cursor and hasMore）、`onToggleFollow`（未登录去 auth redirect）；mounted watch tab；模板用户 hero（头像 img 或首字母、名字/管理员 badge/角色 badge、关注数/粉丝数/简介）、编辑/关注/私信入口、tabs、帖子列表/空态/无限滚动。
+- **`www/assets/js/pages/MyActivity.js`**：TAB_META 三组；props route；computed tab/meta/pageTitle/pageSub/session/loginHref/forumNames；load(reset) 拉 my threads/likes/favorites（settings 跳过）；mounted/watch tab；模板 tab nav、帖子列表/加载/空态、登录提示；`tab==='settings'` 渲染 AccountSettings。 
+- **`www/assets/js/pages/SearchPage.js`**：keyword/searchType/threads/users/loading/errors/hasMore/searched 等；computed forumNames；runSearch/runUserSearch/scheduleSearch/setType/submit/useSuggestion；watch route.query.type/q/keyword；mounted；模板搜索头/关键词输入/类型切换（帖子/用户）/结果列表/空态/热门标签建议。
+- **`www/assets/js/pages/MessagesPage.js`**：见 6.5；state peerId/conversations/messages/peer/draft/sending/canSend/unanswered；loadConversations/loadConversation/markReadNow/send（WS pm）/onRealtime 处理事件/scrollToBottom/watch peerId/loggedIn/mounted/卸载；模板会话列表、聊天区消息气泡、输入框（Enter 发送）、未读/互关限制提示、空态。
+- **`www/assets/js/pages/NotificationsPage.js`**：state items/loading/error；`kindText/kindIcon` 根据 like/favorite/comment；`load()` 登录则 listNotifications；mounted；模板通知卡列表（头像占位/类型/线程标题/时间/未读点）、空态/未登录提示。
+- **`www/assets/js/pages/NotFound.js`**：简单 props route，模板 state-card 空态“页面走丢了”与回论坛链接。
+- **所有页面共同**：通过 props.route 接受当前 `{path,query}`；使用 `appState.session` 判断登录；操作错误 `showToast` 或页面 `.form-alert`；列表页用 `InfiniteScroll` 的 `load` 事件做 cursor 分页。
+
+### 12.11 前端 CSS 文件（细节）
+
+- **`www/assets/css/base.css`**：`:root` 颜色/字体/圆角/阴影变量；reset（box-sizing/margin/padding/body/scrollbar）；`a`/input 基础；`.ui-icon`；`.avatar`/`.avatar-lg` + `.avatar-img` 图片铺满（`overflow:hidden`、object-fit cover）；通用 `.btn`/`.ghost-btn`/`.icon-btn`/`.input`/`.textarea`/`.select`；`.badge`/`.form-field`/`.field-error`/`.form-alert`/`.spinner`；`.skeleton`；过渡 `.page-enter/leave` 基本版；响应式小工具。
+- **`www/assets/css/layout.css`**：`.page-shell`/`.layout`/`.center-column`/左右侧栏宽度与 sticky；`.topbar`、`.brand`、导航、搜索盒、用户 chip、`.user-dropdown`；`.x-nav`/`.x-account`/分类；移动底栏 `.bottom-nav`；`compose-fab` 固定右下（56px、z-index 46、圆角、阴影）；`.toast-stack`（固定右上/动画）等。
+- **`www/assets/css/components.css`**：`.search-box`；`.post-row/.post-main/.post-head/.post-author/.post-avatar...`；`.thread-card`/`.forum-card`/`.state-card`/`.empty-state`；表单/下拉/标签/分页骨架；帖子详情 `.thread-detail-card`、`.thread-avatar--lg`、`.thread-content`、`.thread-actions`、`.action-btn`；附件 `.attachment-grid`（grid auto-fill minmax 160px；单张不强制宽高比）`.attachment-image`（display:block;width:fit-content;max-width:100%;border-radius 16px;background;无 aspect-ratio 裁剪）`.attachment-image img`（width/height auto,max-width100%,max-height480px,object-fit contain）；回复 `.reply-card/.reply-avatar/.reply-body...`；评论区固定底 dock `.comment-dock`；`.back-to-top` fixed（ripple 保护对象）；`.new-threads-hint` fixed；聊天/消息样式等；`.post-avatar` 等 skeleton 样式。
+- **`www/assets/css/pages.css`**：首页 feed tabs、section head、搜索 header、个人主页 hero 布局的基础样式（`.welcome-*` 等部分在 theme 中覆盖）。
+- **`www/assets/css/auth.css`**：登录/注册整页布局：`.auth-page` 背景/光晕；`.auth-layout` 双栏卡片（左侧 `.auth-brand` 品牌渐变+校徽+水印+卖点，右侧 `.auth-panel` 表单）；`.auth-tabs` 滑块 `.auth-tab-indicator`；表单 `.auth-form`、输入框高度 (46px)、`.input-wrap`/`.input-icon`；`.captcha-row`/`.captcha-canvas`；`.submit-btn` 渐变；`.auth-footer-note`；`.code-row`（flex gap 10）`.code-send-btn`（高 46、min-width 118、边框/浅蓝底/禁用透明、`@media max-width 420` 缩小）；`.password-toggle`、`.remember-row` 等；@media ≤900 单栏布局。
+- **`www/assets/css/polish.css`**：视觉精修覆盖：头像 tone 色板、欢迎区渐变/光晕、卡片阴影、版块横幅、按钮悬停/边缘、输入/表格细化、徽章渐变；`.compose-fab` 渐变与 hover 浮起、`.submit-btn` 渐变等（部分会被后续 theme/calm 覆盖）。
+- **`www/assets/css/effects.css`**：毛玻璃/模糊、动画：`fade-up`、`.reveal` 过渡、页面过渡增强、hover 位移、弹窗 backdrop blur 等；包含 `.modal-layer` 基础；其它过渡曲线变量。
+- **`www/assets/css/settings.css`**：`.account-settings`/`.settings-stack`/`.settings-state`；`.settings-profile` 卡（flex + 渐变）；`.settings-avatar` 60px；`.settings-card` 边框/内边距/标题/说明；`.settings-form` 字段/输入框/按钮动作；新增 **头像上传**：`.avatar-upload-row`（flex wrap gap16）、`.avatar-upload-actions`（flex column，按钮 min-width 120）、`.avatar-upload-preview`（flex none）；@media ≤560 调整间距/头像/按钮宽度。
+- **`www/assets/css/profile.css`**：用户主页 `.user-hero`/`.user-cover`/`.user-hero-body`/`.user-hero-avatar`（60px 圆头像、边环）；`.post-avatar-link:hover` 效果；`.thread-avatar-link`/`.reply-avatar-link` 悬停；关注按钮；用户 tab/活动列表；响应式。
+- **`www/assets/css/calm.css`**：简洁皮肤覆盖层：白底、去渐变/毛玻璃/阴影，收紧字号/间距；feed tab、帖子、版块、回复头像无阴影；`.user-hero-avatar` 60px；`.settings-avatar` 52px；覆盖 `compose-fab` 纯蓝/无动画等。加载在 responsive 前，因此可在手机上再被 responsive 修正。
+- **`www/assets/css/responsive.css`**：断点（约 820px/560px 等）；移动端显示 `.bottom-nav` 并隐藏左/右侧栏；`.compose-fab` 位置 right 16/bottom calc(70px + safe-area)；`.post-avatar` 38px；`.detail-topbar` 等边距；forum/user hero 字号；mobile drawer 等；也有 grid 调整。
+- **`www/assets/css/dark.css`**：`html[data-theme="dark"]` 下重定义 CSS 变量（背景/墨色/分隔线/soft/hover 等）与特定组件浅色覆盖（卡片/输入/边框/头像 border）；只改颜色不改布局；最后加载保证优先级。
+- **`www/assets/css/theme.css`**：Aurora 设计系统（深色默认）作用于 `.app-root:not(.is-auth)`：全局变量/卡片/顶栏/侧栏/导航/帖子/输入聚焦/标签/按钮动效（含 hover 缩放、ripple）；`.page-enter/leave` 过渡、`.reveal`、lightbox 固定背景、点赞粒子固定、响应式 sidebar drawer；**关键规则**：`.app-root .btn-ripple-host { position:relative!important; overflow:hidden!important; }`、`.app-root .btn-ripple-clip { overflow:hidden!important; }`、`.app-root .compose-fab.btn-ripple-host, .app-root .back-to-top.btn-ripple-host { position:fixed!important; }`、`.btn-ripple` 动画；.app-root 的默认字体/颜色/链接等。
+
+### 12.12 静态资源、模板与不提交文件
+
+- **`www/favicon.ico`**：站点 ICO 图标，供 `/favicon.ico` 请求；`index.html` 同时引用多种 PNG favicon。
+- **`www/assets/images/apple-touch-icon.png`**：180×180 左右 Apple touch 图标；`favicon-16.png`/`favicon-32.png`/`favicon-48.png`/`favicon-64.png`/`favicon-192.png`：对应尺寸 PNG 图标；`school-logo.png`：校徽（顶部栏品牌、登录品牌区水印、登录页背景徽章）。
+- **`www/vendor/vue.esm-browser.prod.js`**：Vue v3.5.48 官方 ESM browser production 单文件（注释头 `vue v3.5.48`，MIT license），约 65KB/1 个压缩长行（`wc -l` 14）；通过 import map 以裸标识符 `vue` 使用。
+- **`www/assets/js/components/UiIcon.js`**：头文件说明见组件表；当前图标集合包含 home/compass/flame/bell/message/user/users/search/image/upload/lock/mail/comment/heart/bookmark/share/edit/plus/… 等名称（具体见 `ICONS` 对象）。
+- **`www/assets/css/*.css`** 文件清单如上 13 个，全部由 `index.html` 最后 `?v=20261225-7` 加载；构建复制到 `build/www/assets/css/`。
+- **`www/assets/js/*.js`** 全部 ESM（无构建、无 import alias，除 vue 由 import map 映射）。
+- **`config/config.example.json`**：见 12.1（新增未配置模板，GitHub 可见，无真实密钥）。
+- **本地未提交运行文件**：`config/config.json`、`build/campus.db`、`build/campus.db-*`、根 `campus.db*`、`build/www` 的旧副本等；不要手动编辑 build 下的副本，根目录服务读取的是根目录数据。
+
+### 12.13 新旧行为与接口字段对照（快速检查表）
+
+| 主题 | 关键文件 | 当前行为 |
+|---|---|---|
+| 邮箱验证码 | `AuthPage.js`, `AuthService.*`, `AuthController.*`, `Config.*`, `config/config.example.json` | `auth.requireEmailCode=false`；注册不要求 code，前端隐藏输入/发送按钮；`GET /api/auth/config` 返回 false；`send-code` 返回 400「邮箱验证码功能已关闭」；切 true 恢复全部校验 |
+| 附件上传 | `AttachmentService.*`, `AttachmentController.*`, `ImageUtils.*`, `MinioClient.*`, `ThreadCreate.js`, `services/attachments.js` | 登录用户 raw body 上传（魔数/5MB），返回 `attachmentId`；发帖 `attachmentIds` 绑定；详情 `attachments[].url` |
+| 附件显示 | `ThreadController.cpp`, `AttachmentController::serveFile`, `MinioClient::getObject`, `components.css`, nginx `/files/` | nginx 8080 与 Drogon 8081 均可访问 `/files/YYYY/MM/key.ext`；不裁剪，保持比例，最大高 480px |
+| 头像 | `UserController.cpp`, `UserService.*`, `AccountSettings.js`, `TopBar.js`, `SideBar.js`, `ThreadCard.js`, `ThreadDetail.js`, `UserProfile.js` | 账号设置上传→MinIO→`users.avatar_key`；user detail/public、threads/replies 返回 `avatarUrl`/`authorAvatarUrl`；匿名置空；各头像区显示图片或首字母 |
+| 发帖 FAB | `ComposeFab.js`, `ripple.js`, `theme.css` | `/new` 不再隐藏 FAB；fixed 定位不被 ripple 布局类覆盖；点击正常进 `/new`，再次点击滚回表单顶部 |
+| 部署 | `deploy/*`, `CMakeLists.txt`, `src/main.cpp` | nginx 8080 → 后端 8081；MinIO 9000；systemd `campuswall`/`minio-campuswall`/`nginx` 已 enabled/active；`config/config.example.json` 供新环境使用 |
+
+---
+
+> 文档结束。若需把邮箱验证码重新打开：将 `config/config.json` 的 `custom_config.auth.requireEmailCode` 改为 `true`，补齐 `tencentsdk` 的 `secretId/secretKey/fromEmail/defaultTemplateId`（模板变量需有 `{{code}}`、`{{minutes}}`），执行 `cmake --build build` 并 `sudo systemctl restart campuswall`。若需恢复默认未配置状态，可参考 `config/config.example.json`。
+
+### 12.14 精确文件路径清单（与提交文件一一对应）
+
+```text
+.gitignore
+.vscode/c_cpp_properties.json
+CMakeLists.txt
+README.md
+config/config.example.json
+deploy/README.md
+deploy/minio/minio.env.example
+deploy/nginx/campuswall.conf
+deploy/systemd/campuswall.service
+deploy/systemd/minio-campuswall.service
+docs/TECHNICAL_IMPLEMENTATION.md
+sql/sqlite/001_init.sql
+sql/sqlite/002_index.sql
+sql/sqlite/003_seed_forums.sql
+sql/sqlite/004_seed_guest_user.sql
+sql/sqlite/005_add_user_bio.sql
+sql/sqlite/006_messages_notifications.sql
+sql/sqlite/007_follows.sql
+sql/sqlite/008_email_verification_codes.sql
+src/auth/JwtUtil.cpp
+src/auth/JwtUtil.hpp
+src/auth/PasswordHash.cpp
+src/auth/PasswordHash.hpp
+src/common/Config.cpp
+src/common/Config.hpp
+src/common/ImageUtils.cpp
+src/common/ImageUtils.h
+src/common/Logger.cpp
+src/common/Logger.hpp
+src/common/MailSender.cpp
+src/common/MailSender.h
+src/common/MinioClient.cpp
+src/common/MinioClient.h
+src/common/Response.hpp
+src/common/Time.hpp
+src/controllers/AttachmentController.cpp
+src/controllers/AttachmentController.hpp
+src/controllers/AuthController.cpp
+src/controllers/AuthController.hpp
+src/controllers/ChatController.cpp
+src/controllers/ChatController.hpp
+src/controllers/ForumController.cpp
+src/controllers/ForumController.hpp
+src/controllers/LinkPreviewController.cpp
+src/controllers/LinkPreviewController.hpp
+src/controllers/ThreadController.cpp
+src/controllers/ThreadController.hpp
+src/controllers/UserController.cpp
+src/controllers/UserController.hpp
+src/controllers/WsController.cpp
+src/controllers/WsController.hpp
+src/db/DatabaseFactory.cpp
+src/db/DatabaseFactory.hpp
+src/db/IDatabase.hpp
+src/db/ITransaction.hpp
+src/db/sqlite/SqliteDatabase.cpp
+src/db/sqlite/SqliteDatabase.hpp
+src/db/sqlite/SqliteMigrator.hpp
+src/db/sqlite/SqliteStmt.hpp
+src/db/sqlite/SqliteTransaction.cpp
+src/db/sqlite/SqliteTransaction.hpp
+src/filters/AuthFilter.cpp
+src/filters/AuthFilter.hpp
+src/main.cpp
+src/models/Attachment.hpp
+src/models/Cursor.hpp
+src/models/EmailVerificationCode.hpp
+src/models/Favorite.hpp
+src/models/Forum.hpp
+src/models/Like.hpp
+src/models/RefreshToken.hpp
+src/models/Reply.hpp
+src/models/Report.hpp
+src/models/Thread.hpp
+src/models/User.hpp
+src/realtime/RealtimeHub.hpp
+src/repo/IAttachmentRepository.hpp
+src/repo/IEmailVerificationRepository.hpp
+src/repo/IFavoriteRepository.hpp
+src/repo/IForumRepository.hpp
+src/repo/ILikeRepository.hpp
+src/repo/IMessagingRepository.hpp
+src/repo/IRefreshTokenRepository.hpp
+src/repo/IReplyRepository.hpp
+src/repo/IThreadRepository.hpp
+src/repo/IUserRepository.hpp
+src/repo/sqlite/SqliteAttachmentRepository.cpp
+src/repo/sqlite/SqliteAttachmentRepository.hpp
+src/repo/sqlite/SqliteEmailVerificationRepository.cpp
+src/repo/sqlite/SqliteEmailVerificationRepository.hpp
+src/repo/sqlite/SqliteFavoriteRepository.cpp
+src/repo/sqlite/SqliteFavoriteRepository.hpp
+src/repo/sqlite/SqliteForumRepository.cpp
+src/repo/sqlite/SqliteForumRepository.hpp
+src/repo/sqlite/SqliteLikeRepository.cpp
+src/repo/sqlite/SqliteLikeRepository.hpp
+src/repo/sqlite/SqliteMessagingRepository.cpp
+src/repo/sqlite/SqliteMessagingRepository.hpp
+src/repo/sqlite/SqliteRefreshTokenRepository.cpp
+src/repo/sqlite/SqliteRefreshTokenRepository.hpp
+src/repo/sqlite/SqliteReplyRepository.cpp
+src/repo/sqlite/SqliteReplyRepository.hpp
+src/repo/sqlite/SqliteThreadRepository.cpp
+src/repo/sqlite/SqliteThreadRepository.hpp
+src/repo/sqlite/SqliteUserRepository.cpp
+src/repo/sqlite/SqliteUserRepository.hpp
+src/service/AttachmentService.cpp
+src/service/AttachmentService.hpp
+src/service/AuthService.cpp
+src/service/AuthService.hpp
+src/service/ForumService.cpp
+src/service/ForumService.hpp
+src/service/ThreadService.cpp
+src/service/ThreadService.hpp
+src/service/UserService.cpp
+src/service/UserService.hpp
+www/assets/css/auth.css
+www/assets/css/base.css
+www/assets/css/calm.css
+www/assets/css/components.css
+www/assets/css/dark.css
+www/assets/css/effects.css
+www/assets/css/layout.css
+www/assets/css/pages.css
+www/assets/css/polish.css
+www/assets/css/profile.css
+www/assets/css/responsive.css
+www/assets/css/settings.css
+www/assets/css/theme.css
+www/assets/images/apple-touch-icon.png
+www/assets/images/favicon-16.png
+www/assets/images/favicon-192.png
+www/assets/images/favicon-32.png
+www/assets/images/favicon-48.png
+www/assets/images/favicon-64.png
+www/assets/images/school-logo.png
+www/assets/js/app.js
+www/assets/js/components/AccountSettings.js
+www/assets/js/components/BackToTop.js
+www/assets/js/components/CaptchaBox.js
+www/assets/js/components/ComposeFab.js
+www/assets/js/components/CreateForumModal.js
+www/assets/js/components/DeleteForumModal.js
+www/assets/js/components/DeleteThreadModal.js
+www/assets/js/components/ImageLightbox.js
+www/assets/js/components/InfiniteScroll.js
+www/assets/js/components/LinkPreview.js
+www/assets/js/components/LinkText.js
+www/assets/js/components/MobileNav.js
+www/assets/js/components/RightSidebar.js
+www/assets/js/components/SearchBox.js
+www/assets/js/components/SideBar.js
+www/assets/js/components/ThreadCard.js
+www/assets/js/components/ToastStack.js
+www/assets/js/components/TopBar.js
+www/assets/js/components/UiIcon.js
+www/assets/js/core/fx.js
+www/assets/js/core/http.js
+www/assets/js/core/linkify.js
+www/assets/js/core/markdown.js
+www/assets/js/core/mention.js
+www/assets/js/core/ripple.js
+www/assets/js/core/router.js
+www/assets/js/core/storage.js
+www/assets/js/core/store.js
+www/assets/js/core/theme.js
+www/assets/js/core/ui.js
+www/assets/js/core/utils.js
+www/assets/js/core/ws.js
+www/assets/js/main.js
+www/assets/js/pages/AuthPage.js
+www/assets/js/pages/ForumDetail.js
+www/assets/js/pages/ForumHome.js
+www/assets/js/pages/MessagesPage.js
+www/assets/js/pages/MyActivity.js
+www/assets/js/pages/NotFound.js
+www/assets/js/pages/NotificationsPage.js
+www/assets/js/pages/SearchPage.js
+www/assets/js/pages/ThreadCreate.js
+www/assets/js/pages/ThreadDetail.js
+www/assets/js/pages/UserProfile.js
+www/assets/js/services/attachments.js
+www/assets/js/services/auth.js
+www/assets/js/services/forums.js
+www/assets/js/services/messages.js
+www/assets/js/services/preview.js
+www/assets/js/services/threads.js
+www/assets/js/services/user.js
+www/favicon.ico
+www/index.html
+www/vendor/vue.esm-browser.prod.js
+```
+
+> 清单由 `git ls-files` + 未跟踪的非忽略新文件生成；每个路径均对应上文 12.1–12.13 的实现说明或对应章节。

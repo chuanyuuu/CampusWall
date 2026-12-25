@@ -230,7 +230,16 @@ UPDATE users SET role = 2 WHERE username = '你的用户名';
 
 ## 4. 配置说明
 
-配置文件：`config/config.json`。主要结构如下（示例中敏感值请替换为自己的值）：
+配置文件：`config/config.json`（由 `.gitignore` 忽略，**不要提交真实密钥**）。
+
+仓库提供了一份未配置模板 [config/config.example.json](config/config.example.json)：所有密钥留空，JWT secret 为 `CHANGE_ME_TO_A_STRONG_RANDOM_STRING`（启动时会强制要求修改）。首次运行：
+
+```bash
+cp config/config.example.json config/config.json
+# 然后编辑 config/config.json，填写 JWT secret、MinIO accessKey/secretKey（以及可选的腾讯云 SES 配置）
+```
+
+`config/config.json` 的结构如下（示例中敏感值请替换为自己的值）：
 
 ```json
 {
